@@ -1,0 +1,16 @@
+# Normalisasi line ending supaya repo aman dipakai bareng Linux / macOS / Windows.
+* text=auto eol=lf
+
+# Skrip Windows wajib CRLF
+*.cmd text eol=crlf
+*.bat text eol=crlf
+
+# Skrip shell wajib LF (CRLF membuat mvnw gagal: "bad interpreter")
+mvnw text eol=lf
+*.sh text eol=lf
+
+# File biner
+*.jar binary
+*.pdf binary
+*.png binary
+*.jpg binary

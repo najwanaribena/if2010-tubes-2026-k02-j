@@ -1,0 +1,40 @@
+package nangorblast.view;
+
+import nangorblast.model.game.GameContext;
+import nangorblast.model.game.GameState;
+
+/**
+ * Kontrak tampilan (bagian "View" dari MVC). Implementasi: ConsoleView (CLI), nanti SwingView (GUI).
+ *
+ * <p>Aturan: View hanya MEMBACA model (lewat {@code context.read(...)}), tidak pernah mengubahnya.
+ * Interaksi menu (pilih opsi, validasi input menu) adalah urusan View; hasilnya dikembalikan
+ * ke controller dalam bentuk enum.
+ */
+public interface GameView extends AutoCloseable {
+
+    /** F09.1 - Tampilkan menu utama dan tunggu sampai pemain memilih opsi yang valid. */
+    MenuOption showMainMenu();
+
+    /** F09.1.1 - Tampilkan petunjuk permainan; kembali setelah pemain selesai membaca. */
+    void showHowToPlay();
+
+    /** F09.3 Print Map - gambar kondisi permainan terbaru (map, entitas, nyawa, skor, timer). */
+    void render(GameContext context);
+
+    /** F09.5 - Tampilkan menu pause dan tunggu pilihan pemain. */
+    PauseOption showPauseMenu();
+
+    /** F09.4 / F08 - Tampilkan hasil akhir (WIN/LOSE) dan skor akhir. */
+    void showGameOver(GameState result, int finalScore);
+
+    /** Pesan informasi umum. */
+    void showMessage(String message);
+
+    /** Pesan kesalahan (map tidak valid, input salah, dll). */
+    void showError(String message);
+
+    @Override
+    default void close() {
+        // default: tidak ada resource yang perlu ditutup
+    }
+}

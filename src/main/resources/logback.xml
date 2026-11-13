@@ -1,0 +1,19 @@
+<configuration>
+    <!--
+        Log ditulis ke file, BUKAN ke konsol, supaya tidak merusak tampilan map di terminal.
+        Pantau sambil main dengan: tail -f logs/nangor-blast.log
+    -->
+    <appender name="FILE" class="ch.qos.logback.core.FileAppender">
+        <file>logs/nangor-blast.log</file>
+        <append>false</append>
+        <encoder>
+            <pattern>%d{HH:mm:ss.SSS} [%thread] %-5level %logger{30} - %msg%n</pattern>
+        </encoder>
+    </appender>
+
+    <logger name="org.jline" level="WARN"/>
+
+    <root level="DEBUG">
+        <appender-ref ref="FILE"/>
+    </root>
+</configuration>
