@@ -1,5 +1,7 @@
 package nangorblast.model.enemy;
 
+import java.util.List;
+
 import nangorblast.model.entity.Position;
 
 /**
@@ -19,5 +21,14 @@ public abstract class BossEnemy extends Enemy {
     @Override
     public boolean isBoss() {
         return true;
+    }
+
+    /**
+     * Tile yang sedang diberi peringatan sebelum serangan aktif (F05.3.1 poin 4),
+     * ditampilkan dengan simbol '!'. Kosong jika boss sedang tidak dalam fase warning.
+     */
+    public List<Position> getWarningTiles() {
+        // TODO F05.3.1: kembalikan area serangan selama fase warning
+        return List.of();
     }
 }

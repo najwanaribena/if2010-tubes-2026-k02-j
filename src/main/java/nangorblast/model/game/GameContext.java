@@ -2,6 +2,7 @@ package nangorblast.model.game;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 import java.util.function.Supplier;
 
@@ -52,9 +53,17 @@ public class GameContext {
 
     /** Menjalankan aksi yang MENGUBAH state di bawah write lock. */
     public void write(Runnable action) {
+        writeAndGet(() -> {
+            action.run();
+            return null;
+        });
+    }
+
+    /** Mengubah state di bawah write lock dan mengembalikan hasilnya. */
+    public <T> T writeAndGet(Supplier<T> action) {
         lock.writeLock().lock();
         try {
-            action.run();
+            return action.get();
         } finally {
             lock.writeLock().unlock();
         }
@@ -91,6 +100,11 @@ public class GameContext {
     /** Player pertama; shortcut untuk mode single player. */
     public Player getPlayer() {
         return players.isEmpty() ? null : players.get(0);
+    }
+
+    /** Player dengan {@code id} tertentu (1 atau 2). */
+    public Optional<Player> findPlayer(int id) {
+        return players.stream().filter(p -> p.getId() == id).findFirst();
     }
 
     public List<Enemy> getEnemies() {

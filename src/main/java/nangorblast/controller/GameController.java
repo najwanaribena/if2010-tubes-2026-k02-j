@@ -6,6 +6,7 @@ import org.slf4j.LoggerFactory;
 import nangorblast.model.game.GameContext;
 import nangorblast.model.game.GameInitializer;
 import nangorblast.model.game.GameState;
+import nangorblast.model.game.ScoreManager;
 import nangorblast.model.map.GameMap;
 import nangorblast.model.map.InvalidMapException;
 import nangorblast.util.GameConfig;
@@ -29,12 +30,14 @@ public class GameController {
     private final InputSource input;
     private final GameContext context = new GameContext();
     private final GameInitializer initializer;
+    private final ScoreManager scoreManager;
 
     public GameController(GameConfig config, UserInterface ui) {
         this.config = config;
         this.view = ui.view();
         this.input = ui.input();
         this.initializer = new GameInitializer(config.timerSeconds());
+        this.scoreManager = new ScoreManager(context);
     }
 
     /** F09.1 - Loop menu utama sampai pemain memilih Exit. */
@@ -67,24 +70,50 @@ public class GameController {
         playSession();
     }
 
-    /**
-     * Sementara, sebelum game loop ada: permainan ditampilkan langsung dalam menu pause
-     * supaya inisialisasi dan restart bisa dicoba dari menu.
-     *
-     * <p>TODO F09.3: ganti dengan game loop (thread input, enemy-loop, bomb-map-loop, render).
-     */
+    /** F09.3 - Menjalankan game loop sampai pemain kembali ke menu utama. */
     private void playSession() {
+        GameLoop loop = new GameLoop(context, view, input, config.tickMillis(), config.ticksPerSecond());
         while (true) {
-            view.render(context);
-            switch (view.showPauseMenu()) {
-                case RESUME -> {
-                    // belum ada game loop yang bisa dilanjutkan
-                }
-                case RESTART -> initializer.restart(context);
-                case MAIN_MENU -> {
+            context.write(() -> context.setGameState(GameState.PLAYING));
+            GameState outcome = loop.run();
+            if (outcome == GameState.PAUSED) {
+                if (!handlePause()) {
                     return;
                 }
+            } else {
+                finishGame(outcome);
+                return;
             }
         }
+    }
+
+    /** F09.4 - Permainan berakhir: beri bonus jika menang, lalu tampilkan skor akhir. */
+    private void finishGame(GameState result) {
+        if (result == GameState.WIN) {
+            scoreManager.applyWinBonus();
+        }
+        int finalScore = context.writeAndGet(() -> {
+            context.setGameState(result);
+            return context.getScore();
+        });
+        log.info("Permainan selesai: {} dengan skor {}", result, finalScore);
+        view.showGameOver(result, finalScore);
+    }
+
+    /**
+     * F09.5 - Menu pause.
+     *
+     * @return true jika permainan dilanjutkan, false jika kembali ke menu utama
+     */
+    private boolean handlePause() {
+        context.write(() -> context.setGameState(GameState.PAUSED));
+        return switch (view.showPauseMenu()) {
+            case RESUME -> true;
+            case RESTART -> {
+                initializer.restart(context);
+                yield true;
+            }
+            case MAIN_MENU -> false;
+        };
     }
 }

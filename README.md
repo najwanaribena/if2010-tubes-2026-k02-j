@@ -52,7 +52,7 @@ make run
 
 | Code | Feature | Status |
 |---|---|---|
-| F00 | Initialization & Restart | Not started |
+| F00 | Initialization & Restart | Done |
 | F01 | Player | Not started |
 | F02 | Bomb | Not started |
 | F03 | Explosion | Not started |
@@ -60,5 +60,5 @@ make run
 | F05 | Enemy | Not started |
 | F06 | Power-Up | Not started |
 | F07 | Map | Not started |
-| F08 | Score | Not started |
-| F09 | Game Flow | In progress |
+| F08 | Score | Done |
+| F09 | Game Flow | Done |
