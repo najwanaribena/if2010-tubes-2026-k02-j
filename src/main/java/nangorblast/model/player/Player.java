@@ -1,9 +1,13 @@
 package nangorblast.model.player;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import nangorblast.model.bomb.BombType;
 import nangorblast.model.entity.Direction;
 import nangorblast.model.entity.Entity;
 import nangorblast.model.entity.Position;
+import nangorblast.model.game.GameContext;
 
 /**
  * F01 - Player.
@@ -15,9 +19,15 @@ import nangorblast.model.entity.Position;
  * Respawn setelah kehilangan nyawa (F01.2.4) TIDAK boleh memanggil reset(), sebab efek
  * Power-Up tetap berlaku setelah kehilangan nyawa (F06.3.5). Cukup pindahkan posisi ke spawn.
  *
- * <p>TODO: pergerakan, nyawa, respawn, invulnerable 1,5 detik, interaksi bomb, pemilihan jenis bomb.
+ * <p>Method aksi ({@link #move}, {@link #placeBomb}, {@link #switchBombType}, {@link #detonate})
+ * dipanggil oleh game loop sambil memegang write lock GameContext. Signature-nya jangan diubah
+ * tanpa koordinasi; isi badannya bebas.
+ *
+ * <p>TODO: nyawa, respawn, invulnerable 1,5 detik.
  */
 public class Player extends Entity {
+
+    private static final Logger log = LoggerFactory.getLogger(Player.class);
 
     public static final int INITIAL_LIVES = 3;
     public static final int MAX_LIVES = 5;
@@ -64,6 +74,50 @@ public class Player extends Entity {
         remoteUnlocked = false;
         selectedBombType = BombType.NORMAL;
     }
+
+    // ---- aksi player (dipanggil dari Command) ----
+
+    /**
+     * F01.2.1 - Bergerak satu tile ke arah {@code dir}.
+     *
+     * @return true jika player berpindah tile, false jika terhalang
+     */
+    public boolean move(Direction dir, GameContext context) {
+        this.direction = dir;
+        // TODO F01.2.1: cek tile tujuan (block, enemy, bomb aktif, batas map) dan kecepatan player
+        log.debug("Player {} move {} (belum diimplementasikan)", id, dir);
+        return false;
+    }
+
+    /**
+     * F02.3.1 - Memasang bomb jenis {@link #getSelectedBombType()} di tile player.
+     *
+     * @return true jika bomb berhasil dipasang
+     */
+    public boolean placeBomb(GameContext context) {
+        // TODO F02.3.1: cek kapasitas dan tile, buat bomb, tambahkan ke context.getBombs()
+        log.debug("Player {} placeBomb {} (belum diimplementasikan)", id, selectedBombType);
+        return false;
+    }
+
+    /** F02.3.2 - Mengganti jenis bomb untuk pemasangan berikutnya. */
+    public void switchBombType() {
+        // TODO F02.3.2: Normal -> Pumped (-> Remote jika remoteUnlocked) -> Normal
+        log.debug("Player {} switchBombType (belum diimplementasikan)", id);
+    }
+
+    /**
+     * F02.3.3 - Meledakkan semua Remote Bomb aktif milik player.
+     *
+     * @return true jika ada Remote Bomb yang diledakkan
+     */
+    public boolean detonate(GameContext context) {
+        // TODO F02.3.3: picu semua Remote Bomb milik player ini
+        log.debug("Player {} detonate (belum diimplementasikan)", id);
+        return false;
+    }
+
+    // ---- getters ----
 
     public int getId() {
         return id;
