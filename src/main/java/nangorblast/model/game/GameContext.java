@@ -53,9 +53,17 @@ public class GameContext {
 
     /** Menjalankan aksi yang MENGUBAH state di bawah write lock. */
     public void write(Runnable action) {
+        writeAndGet(() -> {
+            action.run();
+            return null;
+        });
+    }
+
+    /** Mengubah state di bawah write lock dan mengembalikan hasilnya. */
+    public <T> T writeAndGet(Supplier<T> action) {
         lock.writeLock().lock();
         try {
-            action.run();
+            return action.get();
         } finally {
             lock.writeLock().unlock();
         }

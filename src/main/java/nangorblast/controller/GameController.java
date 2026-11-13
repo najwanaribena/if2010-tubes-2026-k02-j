@@ -6,6 +6,7 @@ import org.slf4j.LoggerFactory;
 import nangorblast.model.game.GameContext;
 import nangorblast.model.game.GameInitializer;
 import nangorblast.model.game.GameState;
+import nangorblast.model.game.ScoreManager;
 import nangorblast.model.map.GameMap;
 import nangorblast.model.map.InvalidMapException;
 import nangorblast.util.GameConfig;
@@ -29,12 +30,14 @@ public class GameController {
     private final InputSource input;
     private final GameContext context = new GameContext();
     private final GameInitializer initializer;
+    private final ScoreManager scoreManager;
 
     public GameController(GameConfig config, UserInterface ui) {
         this.config = config;
         this.view = ui.view();
         this.input = ui.input();
         this.initializer = new GameInitializer(config.timerSeconds());
+        this.scoreManager = new ScoreManager(context);
     }
 
     /** F09.1 - Loop menu utama sampai pemain memilih Exit. */
@@ -73,14 +76,28 @@ public class GameController {
         while (true) {
             context.write(() -> context.setGameState(GameState.PLAYING));
             GameState outcome = loop.run();
-            if (outcome != GameState.PAUSED) {
-                // TODO F09.4: tampilkan hasil WIN / LOSE dan skor akhir
-                return;
-            }
-            if (!handlePause()) {
+            if (outcome == GameState.PAUSED) {
+                if (!handlePause()) {
+                    return;
+                }
+            } else {
+                finishGame(outcome);
                 return;
             }
         }
+    }
+
+    /** F09.4 - Permainan berakhir: beri bonus jika menang, lalu tampilkan skor akhir. */
+    private void finishGame(GameState result) {
+        if (result == GameState.WIN) {
+            scoreManager.applyWinBonus();
+        }
+        int finalScore = context.writeAndGet(() -> {
+            context.setGameState(result);
+            return context.getScore();
+        });
+        log.info("Permainan selesai: {} dengan skor {}", result, finalScore);
+        view.showGameOver(result, finalScore);
     }
 
     /**

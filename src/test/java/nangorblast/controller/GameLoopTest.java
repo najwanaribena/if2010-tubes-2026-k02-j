@@ -107,6 +107,28 @@ class GameLoopTest {
         assertEquals(GameState.PAUSED, result.get(TIMEOUT_MS, TimeUnit.MILLISECONDS));
     }
 
+    @Test
+    void endsWithLoseWhenTimerRunsOut() throws Exception {
+        context.write(() -> context.setTimerSeconds(1));
+
+        CompletableFuture<GameState> result = CompletableFuture.supplyAsync(loop::run);
+
+        assertEquals(GameState.LOSE, result.get(TIMEOUT_MS, TimeUnit.MILLISECONDS));
+        assertFalse(input.running);
+    }
+
+    @Test
+    void endsWithWinWhenEnemiesClearedAndPlayerAtExit() throws Exception {
+        context.write(() -> {
+            context.getEnemies().forEach(enemy -> enemy.setActive(false));
+            context.getPlayer().setPosition(context.getCurrentMap().getExitPosition());
+        });
+
+        CompletableFuture<GameState> result = CompletableFuture.supplyAsync(loop::run);
+
+        assertEquals(GameState.WIN, result.get(TIMEOUT_MS, TimeUnit.MILLISECONDS));
+    }
+
     private int timer() {
         return context.read(context::getTimerSeconds);
     }

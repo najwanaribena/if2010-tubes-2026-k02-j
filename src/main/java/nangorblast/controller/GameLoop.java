@@ -15,6 +15,7 @@ import org.slf4j.LoggerFactory;
 import nangorblast.model.entity.Entity;
 import nangorblast.model.entity.Tickable;
 import nangorblast.model.game.GameContext;
+import nangorblast.model.game.GameRules;
 import nangorblast.model.game.GameState;
 import nangorblast.view.Command;
 import nangorblast.view.GameView;
@@ -31,6 +32,7 @@ import nangorblast.view.PlayerCommand;
  *   <li>{@code enemy-loop} - memperbarui Normal Enemy dan Boss</li>
  *   <li>{@code bomb-map-loop} - memperbarui bomb dan explosion</li>
  *   <li>{@code timer} - menghitung tick dan mengurangi timer setiap detik</li>
+ *   <li>{@code game-rules} - memeriksa kondisi WIN / LOSE (F09.4)</li>
  *   <li>{@code render} - menggambar kondisi permainan terbaru</li>
  * </ul>
  * Semua thread berbagi satu lock milik {@link GameContext}, sehingga tidak ada race condition
@@ -83,6 +85,7 @@ public class GameLoop {
         schedule("enemy-loop", this::updateEnemies);
         schedule("bomb-map-loop", this::updateBombsAndMap);
         schedule("timer", this::updateTimer);
+        schedule("game-rules", this::checkGameOver);
         schedule("render", () -> view.render(context));
         log.info("Game loop berjalan ({} ms per tick)", tickMillis);
 
@@ -93,6 +96,8 @@ public class GameLoop {
         } finally {
             stopExecutors();
             input.stop();
+            // gambar kondisi terakhir, karena thread render bisa berhenti sebelum perubahan terakhir
+            view.render(context);
             view.exitGameScreen();
         }
     }
@@ -141,6 +146,10 @@ public class GameLoop {
                 context.setTimerSeconds(context.getTimerSeconds() - 1);
             }
         });
+    }
+
+    private void checkGameOver() {
+        context.read(() -> GameRules.evaluate(context)).ifPresent(this::finish);
     }
 
     /**

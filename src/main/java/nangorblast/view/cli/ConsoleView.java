@@ -126,8 +126,7 @@ public class ConsoleView implements GameView {
 
     @Override
     public void exitGameScreen() {
-        terminal.puts(InfoCmp.Capability.cursor_visible);
-        terminal.flush();
+        showCursor();
     }
 
     @Override
@@ -179,6 +178,7 @@ public class ConsoleView implements GameView {
 
     @Override
     public void close() {
+        showCursor();
         try {
             terminal.close();
         } catch (IOException e) {
@@ -193,6 +193,16 @@ public class ConsoleView implements GameView {
         } catch (UserInterruptException | EndOfFileException e) {
             return null;
         }
+    }
+
+    /**
+     * Mengembalikan kursor ke tampilan normal. Memakai cursor_normal (cnorm), bukan
+     * cursor_visible (cvvis): di tmux/screen cvvis tidak memunculkan kembali kursor yang
+     * disembunyikan dengan cursor_invisible.
+     */
+    private void showCursor() {
+        terminal.puts(InfoCmp.Capability.cursor_normal);
+        terminal.flush();
     }
 
     private void clearScreen() {
