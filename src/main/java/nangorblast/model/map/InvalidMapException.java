@@ -8,4 +8,8 @@ public class InvalidMapException extends NangorBlastException {
     public InvalidMapException(String message) {
         super(message);
     }
+
+    public InvalidMapException(String message, Throwable cause) {
+        super(message, cause);
+    }
 }
