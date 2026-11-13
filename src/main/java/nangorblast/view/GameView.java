@@ -18,8 +18,21 @@ public interface GameView extends AutoCloseable {
     /** F09.1.1 - Tampilkan petunjuk permainan; kembali setelah pemain selesai membaca. */
     void showHowToPlay();
 
-    /** F09.3 Print Map - gambar kondisi permainan terbaru (map, entitas, nyawa, skor, timer). */
+    /** Dipanggil sekali sebelum game loop mulai menggambar (mis. bersihkan layar, sembunyikan kursor). */
+    default void enterGameScreen() {
+        // default: tidak ada persiapan khusus
+    }
+
+    /**
+     * F09.3 Print Map - gambar kondisi permainan terbaru (map, entitas, nyawa, skor, timer).
+     * Dipanggil berulang kali dari thread "render".
+     */
     void render(GameContext context);
+
+    /** Dipanggil sekali setelah game loop berhenti (pause atau game over). */
+    default void exitGameScreen() {
+        // default: tidak ada pembersihan khusus
+    }
 
     /** F09.5 - Tampilkan menu pause dan tunggu pilihan pemain. */
     PauseOption showPauseMenu();

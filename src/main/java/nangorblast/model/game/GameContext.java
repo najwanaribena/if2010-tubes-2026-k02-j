@@ -2,6 +2,7 @@ package nangorblast.model.game;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 import java.util.function.Supplier;
 
@@ -91,6 +92,11 @@ public class GameContext {
     /** Player pertama; shortcut untuk mode single player. */
     public Player getPlayer() {
         return players.isEmpty() ? null : players.get(0);
+    }
+
+    /** Player dengan {@code id} tertentu (1 atau 2). */
+    public Optional<Player> findPlayer(int id) {
+        return players.stream().filter(p -> p.getId() == id).findFirst();
     }
 
     public List<Enemy> getEnemies() {

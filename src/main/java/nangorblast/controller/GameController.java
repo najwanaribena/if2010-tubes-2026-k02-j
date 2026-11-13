@@ -67,24 +67,36 @@ public class GameController {
         playSession();
     }
 
-    /**
-     * Sementara, sebelum game loop ada: permainan ditampilkan langsung dalam menu pause
-     * supaya inisialisasi dan restart bisa dicoba dari menu.
-     *
-     * <p>TODO F09.3: ganti dengan game loop (thread input, enemy-loop, bomb-map-loop, render).
-     */
+    /** F09.3 - Menjalankan game loop sampai pemain kembali ke menu utama. */
     private void playSession() {
+        GameLoop loop = new GameLoop(context, view, input, config.tickMillis(), config.ticksPerSecond());
         while (true) {
-            view.render(context);
-            switch (view.showPauseMenu()) {
-                case RESUME -> {
-                    // belum ada game loop yang bisa dilanjutkan
-                }
-                case RESTART -> initializer.restart(context);
-                case MAIN_MENU -> {
-                    return;
-                }
+            context.write(() -> context.setGameState(GameState.PLAYING));
+            GameState outcome = loop.run();
+            if (outcome != GameState.PAUSED) {
+                // TODO F09.4: tampilkan hasil WIN / LOSE dan skor akhir
+                return;
+            }
+            if (!handlePause()) {
+                return;
             }
         }
+    }
+
+    /**
+     * F09.5 - Menu pause.
+     *
+     * @return true jika permainan dilanjutkan, false jika kembali ke menu utama
+     */
+    private boolean handlePause() {
+        context.write(() -> context.setGameState(GameState.PAUSED));
+        return switch (view.showPauseMenu()) {
+            case RESUME -> true;
+            case RESTART -> {
+                initializer.restart(context);
+                yield true;
+            }
+            case MAIN_MENU -> false;
+        };
     }
 }

@@ -55,6 +55,7 @@ public class ConsoleView implements GameView {
     private final Terminal terminal;
     private final PrintWriter out;
     private final LineReader reader;
+    private final MapRenderer renderer = new MapRenderer();
 
     /** Error yang terjadi di luar menu (mis. map tidak valid); ditampilkan di bawah menu berikutnya. */
     private String pendingError;
@@ -99,15 +100,34 @@ public class ConsoleView implements GameView {
     }
 
     @Override
-    public void render(GameContext context) {
-        // TODO F09.3 Print Map: gambar grid 14x10 (simbol ASCII sesuai legenda F07.2,
-        //      termasuk '*' explosion dan '!' warning boss) + status bar: nyawa, score, timer,
-        //      dan jenis bomb yang sedang dipilih (wajib, F02.3.3).
-        String status = context.read(() -> String.format("Score: %d | Timer: %ds | State: %s",
-                context.getScore(), context.getTimerSeconds(), context.getGameState()));
+    public void enterGameScreen() {
         clearScreen();
-        out.println(status);
+        terminal.puts(InfoCmp.Capability.cursor_invisible);
+        terminal.flush();
+    }
+
+    /**
+     * Frame disusun di dalam read lock, lalu dicetak setelah lock dilepas (I/O tidak boleh
+     * memegang lock). Layar tidak di-clear setiap frame; kursor dikembalikan ke kiri atas dan
+     * setiap baris ditimpa, supaya tampilan tidak berkedip.
+     */
+    @Override
+    public void render(GameContext context) {
+        String frame = context.read(() -> renderer.renderFrame(context));
+        terminal.puts(InfoCmp.Capability.cursor_home);
+        for (String line : frame.split("\n", -1)) {
+            out.print(line);
+            terminal.puts(InfoCmp.Capability.clr_eol);
+            out.print("\r\n");
+        }
+        terminal.puts(InfoCmp.Capability.clr_eos);
         out.flush();
+    }
+
+    @Override
+    public void exitGameScreen() {
+        terminal.puts(InfoCmp.Capability.cursor_visible);
+        terminal.flush();
     }
 
     @Override

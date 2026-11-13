@@ -1,5 +1,7 @@
 package nangorblast.model.bomb;
 
+import java.util.List;
+
 import nangorblast.model.entity.Entity;
 import nangorblast.model.entity.Position;
 import nangorblast.model.entity.Tickable;
@@ -37,6 +39,15 @@ public class Explosion extends Entity implements Tickable {
         if (remainingTicks <= 0) {
             setActive(false);
         }
+    }
+
+    /**
+     * Seluruh tile yang terkena ledakan (pusat dan penyebaran ke empat arah, F03.2).
+     * Dipakai untuk render dan pengecekan damage.
+     */
+    public List<Position> getAffectedTiles() {
+        // TODO F03.2: hitung penyebaran sesuai blastRange dan block yang menghalangi
+        return List.of(getPosition());
     }
 
     public Player getOwner() {

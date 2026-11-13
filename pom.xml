@@ -72,6 +72,16 @@
                 <version>3.5.2</version>
             </plugin>
 
+            <!-- Selalu buat ulang jar supaya shade tidak membungkus jar hasil shade sebelumnya -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-jar-plugin</artifactId>
+                <version>3.4.1</version>
+                <configuration>
+                    <forceCreation>true</forceCreation>
+                </configuration>
+            </plugin>
+
             <!-- `mvn clean` juga menghapus folder logs/ (lintas OS, tanpa rm -rf) -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
