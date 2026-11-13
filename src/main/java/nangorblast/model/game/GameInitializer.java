@@ -1,0 +1,75 @@
+package nangorblast.model.game;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import nangorblast.model.map.GameMap;
+import nangorblast.model.map.InvalidMapException;
+
+/**
+ * F00 - Inisialisasi dan restart permainan.
+ *
+ * <p>Restart (F00.4) dilakukan dengan membuat ulang seluruh entitas dari map yang sama,
+ * sehingga posisi, nyawa, kapasitas bomb, jangkauan ledakan, skor, dan timer pasti kembali
+ * ke nilai awal tanpa ada state lama yang tertinggal.
+ */
+public class GameInitializer {
+
+    private static final Logger log = LoggerFactory.getLogger(GameInitializer.class);
+
+    private final EntityFactory factory;
+    private final int initialTimerSeconds;
+
+    public GameInitializer(int initialTimerSeconds) {
+        this(new EntityFactory(), initialTimerSeconds);
+    }
+
+    public GameInitializer(EntityFactory factory, int initialTimerSeconds) {
+        this.factory = factory;
+        this.initialTimerSeconds = initialTimerSeconds;
+    }
+
+    /**
+     * F00.2 - Menyiapkan permainan baru dari {@code map} dan masuk ke state PLAYING.
+     * Jika map tidak valid, {@code context} tidak diubah sama sekali.
+     *
+     * @throws InvalidMapException jika map berisi simbol yang tidak dikenal
+     */
+    public void initialize(GameContext context, GameMap map) throws InvalidMapException {
+        EntityFactory.Entities entities = factory.createAll(map);
+
+        context.write(() -> {
+            context.clear();
+            context.setCurrentMap(map);
+            context.getPlayers().addAll(entities.players());
+            context.getEnemies().addAll(entities.enemies());
+            context.getBlocks().addAll(entities.blocks());
+            context.setScore(0);
+            context.setTimerSeconds(initialTimerSeconds);
+            context.setGameState(GameState.PLAYING);
+        });
+
+        log.info("Permainan diinisialisasi: {} player, {} enemy, {} block, timer {}s",
+                entities.players().size(), entities.enemies().size(),
+                entities.blocks().size(), initialTimerSeconds);
+    }
+
+    /**
+     * F00.4 - Mengembalikan seluruh entitas, skor, dan timer ke kondisi awal map yang sedang dimainkan.
+     *
+     * @throws IllegalStateException jika belum ada permainan yang diinisialisasi
+     */
+    public void restart(GameContext context) {
+        GameMap map = context.read(context::getCurrentMap);
+        if (map == null) {
+            throw new IllegalStateException("Restart dipanggil sebelum permainan diinisialisasi");
+        }
+        try {
+            initialize(context, map);
+        } catch (InvalidMapException e) {
+            // map yang sama sudah lolos saat inisialisasi pertama, jadi ini tidak seharusnya terjadi
+            throw new IllegalStateException("Map gagal dimuat ulang saat restart", e);
+        }
+        log.info("Permainan di-restart");
+    }
+}
