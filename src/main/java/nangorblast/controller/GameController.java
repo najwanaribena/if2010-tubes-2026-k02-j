@@ -4,7 +4,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import nangorblast.model.game.GameContext;
+import nangorblast.model.game.GameInitializer;
 import nangorblast.model.game.GameState;
+import nangorblast.model.map.GameMap;
+import nangorblast.model.map.InvalidMapException;
 import nangorblast.util.GameConfig;
 import nangorblast.view.GameView;
 import nangorblast.view.InputSource;
@@ -25,11 +28,13 @@ public class GameController {
     private final GameView view;
     private final InputSource input;
     private final GameContext context = new GameContext();
+    private final GameInitializer initializer;
 
     public GameController(GameConfig config, UserInterface ui) {
         this.config = config;
         this.view = ui.view();
         this.input = ui.input();
+        this.initializer = new GameInitializer(config.timerSeconds());
     }
 
     /** F09.1 - Loop menu utama sampai pemain memilih Exit. */
@@ -48,13 +53,38 @@ public class GameController {
         }
     }
 
+    /** F09.1.2 - Start Game: inisialisasi (F00) lalu jalankan permainan. */
     private void startGame() {
-        // TODO F00: inisialisasi -> muat & validasi map, buat entitas,
-        //      score 0, timer config.timerSeconds(), state PLAYING.
-        // TODO F09.3: jalankan game loop:
-        //      - input.start(commandQueue::offer)           thread "input"
-        //      - ScheduledExecutorService: enemy-loop, bomb-map-loop, render
-        //      - cek WIN/LOSE tiap siklus (F09.4), pause (F09.5)
-        view.showError("Start Game belum diimplementasikan (F00 & F09.3).");
+        try {
+            GameMap map = GameMap.load(config.mapPath());
+            initializer.initialize(context, map);
+        } catch (InvalidMapException e) {
+            // F00.3 poin 7: tampilkan pesan kesalahan, permainan tidak dimulai
+            log.error("Map tidak valid", e);
+            view.showError("Map tidak valid: " + e.getMessage());
+            return;
+        }
+        playSession();
+    }
+
+    /**
+     * Sementara, sebelum game loop ada: permainan ditampilkan langsung dalam menu pause
+     * supaya inisialisasi dan restart bisa dicoba dari menu.
+     *
+     * <p>TODO F09.3: ganti dengan game loop (thread input, enemy-loop, bomb-map-loop, render).
+     */
+    private void playSession() {
+        while (true) {
+            view.render(context);
+            switch (view.showPauseMenu()) {
+                case RESUME -> {
+                    // belum ada game loop yang bisa dilanjutkan
+                }
+                case RESTART -> initializer.restart(context);
+                case MAIN_MENU -> {
+                    return;
+                }
+            }
+        }
     }
 }
