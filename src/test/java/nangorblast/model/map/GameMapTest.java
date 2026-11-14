@@ -69,6 +69,40 @@ class GameMapTest {
         assertFalse(GameMap.isWalkableSymbol('#'));
         assertFalse(GameMap.isWalkableSymbol('D'));
         assertFalse(GameMap.isWalkableSymbol('R'));
+        assertFalse(GameMap.isWalkableSymbol('?'));
+        assertFalse(GameMap.isWalkableSymbol('W'));
+        assertFalse(GameMap.isWalkableSymbol('*'));
+        assertFalse(GameMap.isWalkableSymbol('!'));
+
+        assertTrue(GameMap.isValidInitialSymbol('#'));
+        assertTrue(GameMap.isValidInitialSymbol('D'));
+        assertTrue(GameMap.isValidInitialSymbol('R'));
+        assertTrue(GameMap.isValidInitialSymbol('.'));
+        assertTrue(GameMap.isValidInitialSymbol('r'));
+        assertFalse(GameMap.isValidInitialSymbol('?'));
+        assertFalse(GameMap.isValidInitialSymbol('W'));
+    }
+
+    @Test
+    void rejectsUnknownSymbolsForPassabilityAndBombTraversability() throws InvalidMapException {
+        List<String> rows = List.of(
+                "##############",
+                "#P?W........X#",
+                "#............#",
+                "#............#",
+                "#....E..E....#",
+                "#....E..E....#",
+                "#....E..B....#",
+                "#............#",
+                "#............#",
+                "##############"
+        );
+        GameMap map = new GameMap(rows);
+
+        assertFalse(map.isPassableInitial(new Position(2, 1)));
+        assertFalse(map.isTraversableWithBomb(new Position(2, 1)));
+        assertFalse(map.isPassableInitial(new Position(3, 1)));
+        assertFalse(map.isTraversableWithBomb(new Position(3, 1)));
     }
 
     @Test

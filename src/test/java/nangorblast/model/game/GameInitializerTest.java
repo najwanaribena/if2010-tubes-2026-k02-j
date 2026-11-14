@@ -15,10 +15,12 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import nangorblast.model.block.Block;
+import nangorblast.model.block.DestructibleBlock;
 import nangorblast.model.enemy.Enemy;
 import nangorblast.model.entity.Position;
 import nangorblast.model.map.GameMap;
 import nangorblast.model.map.InvalidMapException;
+import nangorblast.model.powerup.PowerUpType;
 
 class GameInitializerTest {
 
@@ -74,6 +76,40 @@ class GameInitializerTest {
         assertThrows(InvalidMapException.class, () -> initializer.initialize(context, badMap));
         assertEquals(GameState.MENU, context.getGameState());
         assertTrue(context.getPlayers().isEmpty());
+    }
+
+    @Test
+    void mapWithoutFloorRemoteDetonatorGuaranteesOneInDestructibleBlock() throws Exception {
+        initializer.initialize(context, map);
+
+        long guaranteedRemoteCount = context.getBlocks().stream()
+                .filter(DestructibleBlock.class::isInstance)
+                .map(DestructibleBlock.class::cast)
+                .filter(db -> db.getGuaranteedDrop().orElse(null) == PowerUpType.REMOTE_DETONATOR)
+                .count();
+
+        assertEquals(1, guaranteedRemoteCount);
+    }
+
+    @Test
+    void mapWithFloorRemoteDetonatorDoesNotDuplicateGuaranteedBlockDrop() throws Exception {
+        List<String> rows = new ArrayList<>(readRows());
+        rows.set(1, rows.get(1).replaceFirst("\\.", "r"));
+        GameMap mapWithRemote = new GameMap(rows);
+
+        initializer.initialize(context, mapWithRemote);
+
+        long floorRemoteCount = context.getPowerUps().stream()
+                .filter(pu -> pu.getType() == PowerUpType.REMOTE_DETONATOR)
+                .count();
+        long blockRemoteCount = context.getBlocks().stream()
+                .filter(DestructibleBlock.class::isInstance)
+                .map(DestructibleBlock.class::cast)
+                .filter(db -> db.getGuaranteedDrop().orElse(null) == PowerUpType.REMOTE_DETONATOR)
+                .count();
+
+        assertEquals(1, floorRemoteCount);
+        assertEquals(0, blockRemoteCount);
     }
 
     private void assertInitialState() {

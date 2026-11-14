@@ -52,7 +52,7 @@ public class DestructibleBlock extends Block {
 
     @Override
     public boolean canBeDestroyedBy(BombType bombType) {
-        return true;
+        return bombType != null;
     }
 
     /**
