@@ -58,7 +58,7 @@ make run
 | F03 | Explosion | Not started |
 | F04 | Block | Not started |
 | F05 | Enemy | Not started |
-| F06 | Power-Up | Not started |
+| F06 | Power-Up | Done |
 | F07 | Map | Not started |
 | F08 | Score | Done |
 | F09 | Game Flow | Done |

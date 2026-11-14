@@ -162,4 +162,46 @@ public class Player extends Entity {
     public boolean isAlive() {
         return lives > 0;
     }
+
+    // ---- F06 - Power-Up stat modifiers ----
+
+    /** F06.2 Bomb Up: menambah bombCapacity sebanyak 1 hingga maksimum 3. */
+    public void increaseBombCapacity() {
+        if (bombCapacity < MAX_BOMB_CAPACITY) {
+            bombCapacity++;
+            log.info("Player {} bombCapacity meningkat menjadi {}", id, bombCapacity);
+        }
+    }
+
+    /** F06.2 Fire Up: menambah blastRange sebanyak 1 hingga maksimum 5 tile. */
+    public void increaseBlastRange() {
+        if (blastRange < MAX_BLAST_RANGE) {
+            blastRange++;
+            log.info("Player {} blastRange meningkat menjadi {}", id, blastRange);
+        }
+    }
+
+    /** F06.2 Speed Up: menambah kecepatan gerak +50% dari awal, maks +100% (2.0). */
+    public void increaseSpeed() {
+        if (speed < MAX_SPEED) {
+            speed = Math.min(speed + (0.5 * INITIAL_SPEED), MAX_SPEED);
+            log.info("Player {} speed meningkat menjadi {}", id, speed);
+        }
+    }
+
+    /** F06.2 Remote Detonator: membuka kemampuan menggunakan Remote Bomb. */
+    public void unlockRemote() {
+        if (!remoteUnlocked) {
+            remoteUnlocked = true;
+            log.info("Player {} membuka kemampuan Remote Bomb", id);
+        }
+    }
+
+    /** F06.2 Heart: menambah nyawa player sebanyak 1 hingga maksimum 5. */
+    public void addLife() {
+        if (lives < MAX_LIVES) {
+            lives++;
+            log.info("Player {} nyawa bertambah menjadi {}", id, lives);
+        }
+    }
 }
