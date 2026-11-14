@@ -112,6 +112,27 @@ class GameInitializerTest {
         assertEquals(0, blockRemoteCount);
     }
 
+    @Test
+    void unplayableMapIsRejectedByValidatorAndContextUntouched() throws InvalidMapException {
+        List<String> blockedExit = List.of(
+                "##############",
+                "#P..D...D..#X#",
+                "#.#.###.#.D###",
+                "#.#...#..E##.#",
+                "#D..R...R....#",
+                "###.###.###E.#",
+                "#.E.D...#....#",
+                "#.###.#...B..#",
+                "#E....D.....E#",
+                "##############"
+        );
+        GameMap invalidMap = new GameMap(blockedExit);
+
+        assertThrows(InvalidMapException.class, () -> initializer.initialize(context, invalidMap));
+        assertEquals(GameState.MENU, context.getGameState());
+        assertTrue(context.getPlayers().isEmpty());
+    }
+
     private void assertInitialState() {
         assertEquals(1, context.getPlayers().size());
         assertEquals(new Position(1, 1), context.getPlayer().getPosition());
