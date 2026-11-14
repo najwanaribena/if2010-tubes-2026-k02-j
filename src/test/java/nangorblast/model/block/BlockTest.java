@@ -157,6 +157,25 @@ class BlockTest {
     // ---- General Block Behavior ----
 
     @Test
+    void nullBombTypeDoesNotDestroyBlocks() {
+        DestructibleBlock destructible = new DestructibleBlock(pos);
+        ReinforcedBlock reinforced = new ReinforcedBlock(pos);
+        IndestructibleBlock indestructible = new IndestructibleBlock(pos);
+
+        assertFalse(destructible.canBeDestroyedBy(null));
+        assertFalse(destructible.onExplosion(null));
+        assertTrue(destructible.isActive());
+
+        assertFalse(reinforced.canBeDestroyedBy(null));
+        assertFalse(reinforced.onExplosion(null));
+        assertTrue(reinforced.isActive());
+
+        assertFalse(indestructible.canBeDestroyedBy(null));
+        assertFalse(indestructible.onExplosion(null));
+        assertTrue(indestructible.isActive());
+    }
+
+    @Test
     void alreadyInactiveBlockDoesNotRespondToExplosion() {
         DestructibleBlock block = new DestructibleBlock(pos);
         block.setActive(false);

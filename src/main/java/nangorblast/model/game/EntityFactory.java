@@ -2,6 +2,8 @@ package nangorblast.model.game;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
+import java.util.Random;
 
 import nangorblast.model.block.Block;
 import nangorblast.model.block.DestructibleBlock;
@@ -25,6 +27,16 @@ import nangorblast.model.powerup.PowerUpType;
  */
 public class EntityFactory {
 
+    private final Random random;
+
+    public EntityFactory() {
+        this(new Random());
+    }
+
+    public EntityFactory(Random random) {
+        this.random = Objects.requireNonNull(random, "random tidak boleh null");
+    }
+
     /** Kumpulan entitas hasil pembacaan map. */
     public record Entities(List<Player> players, List<Enemy> enemies, List<Block> blocks, List<PowerUp> powerUps) {
         public Entities(List<Player> players, List<Enemy> enemies, List<Block> blocks) {
@@ -34,6 +46,9 @@ public class EntityFactory {
 
     /**
      * Membuat seluruh entitas dari layout map.
+     *
+     * <p>Memastikan F06.3.9 terpenuhi: jika belum ada Power-Up Remote Detonator langsung
+     * pada map, salah satu {@link DestructibleBlock} dijamin menyimpannya.
      *
      * @throws InvalidMapException jika map berisi simbol yang tidak dikenal
      */
@@ -49,7 +64,33 @@ public class EntityFactory {
                 create(map.getInitialSymbol(pos), pos, players, enemies, blocks, powerUps);
             }
         }
+        ensureGuaranteedRemoteDetonator(blocks, powerUps);
         return new Entities(players, enemies, blocks, powerUps);
+    }
+
+    private void ensureGuaranteedRemoteDetonator(List<Block> blocks, List<PowerUp> powerUps) {
+        boolean alreadyPresent = powerUps.stream()
+                .anyMatch(pu -> pu.getType() == PowerUpType.REMOTE_DETONATOR);
+        if (alreadyPresent) {
+            return;
+        }
+
+        List<Integer> destructibleIndices = new ArrayList<>();
+        for (int i = 0; i < blocks.size(); i++) {
+            if (blocks.get(i) instanceof DestructibleBlock db) {
+                if (db.getGuaranteedDrop().orElse(null) == PowerUpType.REMOTE_DETONATOR) {
+                    return;
+                }
+                destructibleIndices.add(i);
+            }
+        }
+        if (destructibleIndices.isEmpty()) {
+            return;
+        }
+
+        int chosenIndex = destructibleIndices.get(random.nextInt(destructibleIndices.size()));
+        DestructibleBlock chosen = (DestructibleBlock) blocks.get(chosenIndex);
+        blocks.set(chosenIndex, new DestructibleBlock(chosen.getPosition(), PowerUpType.REMOTE_DETONATOR));
     }
 
     private void create(char symbol, Position pos,

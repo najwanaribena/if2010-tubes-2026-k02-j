@@ -166,9 +166,21 @@ public class GameMap {
         return symbol == DESTRUCTIBLE || symbol == REINFORCED;
     }
 
+    /**
+     * Memeriksa apakah suatu karakter merupakan simbol layout awal Green Garden yang valid
+     * (blok rintangan atau tile walkable).
+     */
+    public static boolean isValidInitialSymbol(char symbol) {
+        return isBlockSymbol(symbol) || isWalkableSymbol(symbol);
+    }
+
     /** Memeriksa apakah suatu karakter mewakili lantai / ruang yang bisa dilalui entitas. */
     public static boolean isWalkableSymbol(char symbol) {
-        return !isBlockSymbol(symbol);
+        return switch (symbol) {
+            case FLOOR, PLAYER, NORMAL_ENEMY, BOSS, EXIT,
+                    BOMB_UP, FIRE_UP, SPEED_UP, REMOTE_DETONATOR, HEART -> true;
+            default -> false;
+        };
     }
 
     /**
@@ -184,14 +196,14 @@ public class GameMap {
     /**
      * Memeriksa apakah posisi dapat dilewati pemain, dengan memperhitungkan kemungkinan
      * penghancuran blok (Destructible / Reinforced).
-     * <p>Tile dinding permanen ('#') tidak dapat dilewati.
+     * <p>Tile dinding permanen ('#') maupun simbol tidak valid tidak dapat dilewati.
      */
     public boolean isTraversableWithBomb(Position pos) {
         if (!isInside(pos)) {
             return false;
         }
         char symbol = getInitialSymbol(pos);
-        return symbol != INDESTRUCTIBLE;
+        return isWalkableSymbol(symbol) || isDestructibleSymbol(symbol);
     }
 
     /** Salinan defensif dari layout grid 14x10. */
