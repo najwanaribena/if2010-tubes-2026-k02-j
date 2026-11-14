@@ -9,27 +9,42 @@ import java.util.List;
 import nangorblast.model.entity.Position;
 
 /**
- * F07 - Map.
+ * F07 - Map (Khusus Green Garden).
  *
- * <p>Menyimpan layout AWAL map 14 x 10 sesuai legenda F07.2. Block, enemy, dan player
- * dibuat menjadi entitas di GameContext saat inisialisasi (F00) berdasarkan
- * {@link #getInitialSymbol(Position)}; map tidak ikut berubah ketika block hancur.
- * Dinamai GameMap (bukan Map) supaya tidak bentrok dengan java.util.Map.
+ * <p>Menyimpan layout awal grid 14 x 10 untuk kawasan Green Garden sesuai F07.3.1.
+ * Kawasan ini memiliki rintangan khusus berupa Reinforced Block ('R') yang hanya dapat
+ * dihancurkan menggunakan Pumped Bomb, serta dijaga oleh Boss Draco ('B').
  *
  * <p>Koordinat: x = kolom (0..13), y = baris (0..9), (0,0) di kiri atas.
- *
- * <p>TODO F00.3: validasi map (jumlah spawn, spawn di tile yang bisa dilalui,
- * jalur ke boss dan exit). Saat ini hanya ukuran map yang dicek.
  */
 public class GameMap {
 
     public static final int WIDTH = 14;
     public static final int HEIGHT = 10;
 
+    // ---- F07.2 Simbol Green Garden ----
+    // Blok & Lantai
+    public static final char INDESTRUCTIBLE = '#';
+    public static final char DESTRUCTIBLE = 'D';
+    public static final char REINFORCED = 'R';
+    public static final char FLOOR = '.';
+
+    // Entitas & Obyektif
     public static final char PLAYER = 'P';
     public static final char NORMAL_ENEMY = 'E';
     public static final char BOSS = 'B';
     public static final char EXIT = 'X';
+
+    // Efek & Peringatan
+    public static final char EXPLOSION = '*';
+    public static final char WARNING = '!';
+
+    // Power-Up (F06)
+    public static final char BOMB_UP = '+';
+    public static final char FIRE_UP = 'f';
+    public static final char SPEED_UP = 's';
+    public static final char REMOTE_DETONATOR = 'r';
+    public static final char HEART = 'h';
 
     private final char[][] layout;
     private final Position playerSpawn;
@@ -55,10 +70,10 @@ public class GameMap {
             }
             layout[y] = row.toCharArray();
         }
-        playerSpawn = findFirst(PLAYER);
-        enemySpawns = List.copyOf(findAll(NORMAL_ENEMY));
-        bossSpawn = findFirst(BOSS);
-        exitPosition = findFirst(EXIT);
+        this.playerSpawn = findFirstInGrid(layout, PLAYER);
+        this.enemySpawns = List.copyOf(findAllInGrid(layout, NORMAL_ENEMY));
+        this.bossSpawn = findFirstInGrid(layout, BOSS);
+        this.exitPosition = findFirstInGrid(layout, EXIT);
     }
 
     /**
@@ -80,8 +95,12 @@ public class GameMap {
         return new GameMap(rows);
     }
 
+    public boolean isInside(int x, int y) {
+        return x >= 0 && x < WIDTH && y >= 0 && y < HEIGHT;
+    }
+
     public boolean isInside(Position pos) {
-        return pos.x() >= 0 && pos.x() < WIDTH && pos.y() >= 0 && pos.y() < HEIGHT;
+        return pos != null && isInside(pos.x(), pos.y());
     }
 
     /** Simbol pada layout awal (legenda F07.2), misalnya '#', 'D', 'R', '.', 'P'. */
@@ -90,6 +109,13 @@ public class GameMap {
             throw new IllegalArgumentException("Posisi di luar map: " + pos);
         }
         return layout[pos.y()][pos.x()];
+    }
+
+    public char getInitialSymbol(int x, int y) {
+        if (!isInside(x, y)) {
+            throw new IllegalArgumentException("Posisi di luar map: (" + x + ", " + y + ")");
+        }
+        return layout[y][x];
     }
 
     /** Titik spawn player, atau null jika tidak ada simbol 'P'. */
@@ -112,11 +138,76 @@ public class GameMap {
         return exitPosition;
     }
 
-    private List<Position> findAll(char symbol) {
-        List<Position> result = new ArrayList<>();
+    /** Mencari seluruh posisi yang memiliki simbol tertentu pada layout awal. */
+    public List<Position> findAll(char symbol) {
+        return findAllInGrid(layout, symbol);
+    }
+
+    /** Menghitung jumlah kemunculan simbol tertentu pada map. */
+    public int countSymbols(char symbol) {
+        int count = 0;
         for (int y = 0; y < HEIGHT; y++) {
             for (int x = 0; x < WIDTH; x++) {
                 if (layout[y][x] == symbol) {
+                    count++;
+                }
+            }
+        }
+        return count;
+    }
+
+    /** Memeriksa apakah suatu karakter mewakili blok rintangan ('#', 'D', 'R'). */
+    public static boolean isBlockSymbol(char symbol) {
+        return symbol == INDESTRUCTIBLE || symbol == DESTRUCTIBLE || symbol == REINFORCED;
+    }
+
+    /** Memeriksa apakah suatu karakter dapat dihancurkan oleh bom ('D', 'R'). */
+    public static boolean isDestructibleSymbol(char symbol) {
+        return symbol == DESTRUCTIBLE || symbol == REINFORCED;
+    }
+
+    /** Memeriksa apakah suatu karakter mewakili lantai / ruang yang bisa dilalui entitas. */
+    public static boolean isWalkableSymbol(char symbol) {
+        return !isBlockSymbol(symbol);
+    }
+
+    /**
+     * Memeriksa apakah posisi awal merupakan tile yang dapat dilalui (bukan blok).
+     */
+    public boolean isPassableInitial(Position pos) {
+        if (!isInside(pos)) {
+            return false;
+        }
+        return isWalkableSymbol(getInitialSymbol(pos));
+    }
+
+    /**
+     * Memeriksa apakah posisi dapat dilewati pemain, dengan memperhitungkan kemungkinan
+     * penghancuran blok (Destructible / Reinforced).
+     * <p>Tile dinding permanen ('#') tidak dapat dilewati.
+     */
+    public boolean isTraversableWithBomb(Position pos) {
+        if (!isInside(pos)) {
+            return false;
+        }
+        char symbol = getInitialSymbol(pos);
+        return symbol != INDESTRUCTIBLE;
+    }
+
+    /** Salinan defensif dari layout grid 14x10. */
+    public char[][] getLayoutCopy() {
+        char[][] copy = new char[HEIGHT][WIDTH];
+        for (int y = 0; y < HEIGHT; y++) {
+            System.arraycopy(layout[y], 0, copy[y], 0, WIDTH);
+        }
+        return copy;
+    }
+
+    private static List<Position> findAllInGrid(char[][] grid, char symbol) {
+        List<Position> result = new ArrayList<>();
+        for (int y = 0; y < HEIGHT; y++) {
+            for (int x = 0; x < WIDTH; x++) {
+                if (grid[y][x] == symbol) {
                     result.add(new Position(x, y));
                 }
             }
@@ -124,8 +215,8 @@ public class GameMap {
         return result;
     }
 
-    private Position findFirst(char symbol) {
-        List<Position> all = findAll(symbol);
+    private static Position findFirstInGrid(char[][] grid, char symbol) {
+        List<Position> all = findAllInGrid(grid, symbol);
         return all.isEmpty() ? null : all.get(0);
     }
 }
