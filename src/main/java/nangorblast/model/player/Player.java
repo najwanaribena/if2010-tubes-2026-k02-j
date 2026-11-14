@@ -1,12 +1,24 @@
 package nangorblast.model.player;
 
+//Import Logger untuk mencatat aktivitas program(logging). 
 import org.slf4j.Logger;
+
+//Import LoggerFactory untuk membuat objek Logger.
 import org.slf4j.LoggerFactory;
 
+//Import class BombType yang digunakan untuk menentukan jenis bomb yang dipilih Player.
 import nangorblast.model.bomb.BombType;
+
+//Import class Direction yang digunakan untuk menyimpan arah atau gerakan Player.
 import nangorblast.model.entity.Direction;
+
+//Import class Entity yang merupakan parent class Player.
 import nangorblast.model.entity.Entity;
+
+//Import class Position yang digunakan untuk menentukan koordinat posisi Player pada map.
 import nangorblast.model.entity.Position;
+
+//Import class GameContext yang berisi konteks permainan yang diperlukan.
 import nangorblast.model.game.GameContext;
 
 /**
@@ -24,6 +36,8 @@ import nangorblast.model.game.GameContext;
  * tanpa koordinasi; isi badannya bebas.
  *
  * <p>TODO: nyawa, respawn, invulnerable 1,5 detik.
+ *
+ * 
  */
 public class Player extends Entity {
 
