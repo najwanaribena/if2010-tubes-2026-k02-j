@@ -44,6 +44,7 @@ public class GameInitializer {
             context.getPlayers().addAll(entities.players());
             context.getEnemies().addAll(entities.enemies());
             context.getBlocks().addAll(entities.blocks());
+            context.getPowerUps().addAll(entities.powerUps());
             context.setScore(0);
             context.setTimerSeconds(initialTimerSeconds);
             context.setGameState(GameState.PLAYING);
