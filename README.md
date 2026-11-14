@@ -56,7 +56,7 @@ make run
 | F01 | Player | Not started |
 | F02 | Bomb | Not started |
 | F03 | Explosion | Not started |
-| F04 | Block | Not started |
+| F04 | Block | Done |
 | F05 | Enemy | Not started |
 | F06 | Power-Up | Done |
 | F07 | Map | Not started |
