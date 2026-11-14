@@ -58,15 +58,16 @@ public class GameMap {
      * @throws InvalidMapException jika ukuran map bukan 14 x 10
      */
     public GameMap(List<String> rows) throws InvalidMapException {
-        if (rows.size() != HEIGHT) {
-            throw new InvalidMapException("Map harus " + HEIGHT + " baris, didapat " + rows.size());
+        if (rows == null || rows.size() != HEIGHT) {
+            throw new InvalidMapException("Map harus " + HEIGHT + " baris, didapat "
+                    + (rows == null ? 0 : rows.size()));
         }
         layout = new char[HEIGHT][];
         for (int y = 0; y < HEIGHT; y++) {
             String row = rows.get(y);
-            if (row.length() != WIDTH) {
+            if (row == null || row.length() != WIDTH) {
                 throw new InvalidMapException("Baris " + (y + 1) + " harus " + WIDTH
-                        + " kolom, didapat " + row.length());
+                        + " kolom, didapat " + (row == null ? 0 : row.length()));
             }
             layout[y] = row.toCharArray();
         }
@@ -77,9 +78,10 @@ public class GameMap {
     }
 
     /**
-     * Membaca map dari file teks: 10 baris, masing-masing 14 karakter. Baris kosong diabaikan.
+     * Membaca dan memvalidasi map dari file teks: 10 baris, masing-masing 14 karakter.
+     * Baris kosong diabaikan.
      *
-     * @throws InvalidMapException jika file tidak bisa dibaca atau map tidak valid
+     * @throws InvalidMapException jika file tidak bisa dibaca atau map gagal validasi F00.3
      */
     public static GameMap load(Path path) throws InvalidMapException {
         List<String> lines;
@@ -92,7 +94,18 @@ public class GameMap {
                 .map(String::strip)
                 .filter(line -> !line.isEmpty())
                 .toList();
-        return new GameMap(rows);
+        GameMap map = new GameMap(rows);
+        map.validate();
+        return map;
+    }
+
+    /**
+     * Memvalidasi map terhadap seluruh aturan F00.3.
+     *
+     * @throws InvalidMapException jika map tidak valid
+     */
+    public void validate() throws InvalidMapException {
+        MapValidator.validate(this);
     }
 
     public boolean isInside(int x, int y) {

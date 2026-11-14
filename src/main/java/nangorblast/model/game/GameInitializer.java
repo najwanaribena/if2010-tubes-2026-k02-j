@@ -5,6 +5,7 @@ import org.slf4j.LoggerFactory;
 
 import nangorblast.model.map.GameMap;
 import nangorblast.model.map.InvalidMapException;
+import nangorblast.model.map.MapValidator;
 
 /**
  * F00 - Inisialisasi dan restart permainan.
@@ -30,12 +31,13 @@ public class GameInitializer {
     }
 
     /**
-     * F00.2 - Menyiapkan permainan baru dari {@code map} dan masuk ke state PLAYING.
-     * Jika map tidak valid, {@code context} tidak diubah sama sekali.
+     * F00.2 &amp; F00.3 - Memvalidasi map, menyiapkan permainan baru dari {@code map},
+     * lalu masuk ke state PLAYING. Jika map tidak valid, {@code context} tidak diubah sama sekali.
      *
-     * @throws InvalidMapException jika map berisi simbol yang tidak dikenal
+     * @throws InvalidMapException jika map gagal validasi F00.3 atau berisi simbol yang tidak dikenal
      */
     public void initialize(GameContext context, GameMap map) throws InvalidMapException {
+        MapValidator.validate(map);
         EntityFactory.Entities entities = factory.createAll(map);
 
         context.write(() -> {
