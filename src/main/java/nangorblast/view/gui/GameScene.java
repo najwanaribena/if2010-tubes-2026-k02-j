@@ -18,7 +18,7 @@ import nangorblast.view.PauseOption;
 final class GameScene implements RetroCanvas.Scene {
 
     private static final int BOARD_X = 16;
-    private static final int BOARD_Y = 42;
+    private static final int BOARD_Y = 50;
     private static final int LEFT = BOARD_X;
     private static final int RIGHT = BOARD_X + GameMap.WIDTH * Sprites.TILE;
 
@@ -69,7 +69,7 @@ final class GameScene implements RetroCanvas.Scene {
         p.fill(0, 0, p.width(), p.height(), Palette.BLACK);
         BoardSnapshot s = snapshot;
         if (s == null) {
-            p.textCentered("LOADING", 108, Palette.GRAY, 1);
+            p.textCentered("LOADING", 116, Palette.GRAY, 1);
             return;
         }
         drawStatus(p, s);
@@ -82,8 +82,8 @@ final class GameScene implements RetroCanvas.Scene {
     private void drawStatus(Pixels p, BoardSnapshot s) {
         int t = Math.max(0, s.timerSeconds());
         String time = String.format("TIME %d:%02d", t / 60, t % 60);
-        p.text(time, LEFT, 10, t <= 30 ? Palette.RED : Palette.WHITE);
-        p.textCentered(String.format("SCORE %06d", s.score()), 10, Palette.WHITE, 1);
+        p.text(time, LEFT, 18, t <= 30 ? Palette.RED : Palette.WHITE);
+        p.textCentered(String.format("SCORE %06d", s.score()), 18, Palette.WHITE, 1);
 
         List<PlayerStatus> players = s.players();
         StringBuilder lives = new StringBuilder("LIVES");
@@ -93,14 +93,14 @@ final class GameScene implements RetroCanvas.Scene {
             lives.append(prefix).append(player.lives());
             bombs.append(prefix).append(player.selectedBomb());
         }
-        p.textRight(lives.toString(), RIGHT, 10, Palette.WHITE);
-        p.text(bombs.toString(), LEFT, 24, Palette.YELLOW);
-        p.textCentered("ENEMY " + s.normalEnemiesLeft(), 24, Palette.WHITE, 1);
+        p.textRight(lives.toString(), RIGHT, 18, Palette.WHITE);
+        p.text(bombs.toString(), LEFT, 32, Palette.YELLOW);
+        p.textCentered("ENEMY " + s.normalEnemiesLeft(), 32, Palette.WHITE, 1);
 
         String boss = s.bosses().stream()
                 .map(b -> b.name().toUpperCase() + " " + (b.active() ? b.health() : "-"))
                 .findFirst().orElse("");
-        p.textRight(boss, RIGHT, 24, Palette.WHITE);
+        p.textRight(boss, RIGHT, 32, Palette.WHITE);
     }
 
     private void drawBoard(Pixels p, BoardSnapshot s, long time) {

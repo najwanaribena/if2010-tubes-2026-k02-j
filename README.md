@@ -59,6 +59,7 @@ make run
 | Code | Feature | Status |
 |---|---|---|
 | F00 | Initialization & Restart | Done |
+| F00.3 | Map Validation | In progress |
 | F01 | Player | Not started |
 | F02 | Bomb | Not started |
 | F03 | Explosion | Not started |
@@ -68,3 +69,4 @@ make run
 | F07 | Map | Done |
 | F08 | Score | Done |
 | F09 | Game Flow | Done |
+| B01 | GUI | Done |

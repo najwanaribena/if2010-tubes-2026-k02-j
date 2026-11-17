@@ -28,19 +28,19 @@ final class TitleScene implements RetroCanvas.Scene {
     public void draw(Pixels p, long time) {
         p.fill(0, 0, p.width(), p.height(), Palette.BLACK);
 
-        p.textCentered("NANGOR BLAST", 37, Palette.DARK_BROWN, 3);
-        p.textCentered("NANGOR BLAST", 36, Palette.YELLOW, 3);
+        p.textCentered("NANGOR BLAST", 45, Palette.DARK_BROWN, 3);
+        p.textCentered("NANGOR BLAST", 44, Palette.YELLOW, 3);
 
         int x = (p.width() - 100) / 2;
-        Sprites.player(p, x, 76, Palette.BLUE, Direction.DOWN, false, time);
-        Sprites.bomb(p, x + 28, 76, Palette.DARK_GRAY, false, time);
-        Sprites.enemy(p, x + 56, 76);
-        Sprites.draco(p, x + 84, 76);
+        Sprites.player(p, x, 84, Palette.BLUE, Direction.DOWN, false, time);
+        Sprites.bomb(p, x + 28, 84, Palette.DARK_GRAY, false, time);
+        Sprites.enemy(p, x + 56, 84);
+        Sprites.draco(p, x + 84, 84);
 
-        menu.draw(p, 118);
+        menu.draw(p, 126);
 
         if (message != null) {
-            int y = 168;
+            int y = 176;
             for (String line : Pixels.wrap(message.toUpperCase(), MAX_MESSAGE_CHARS)) {
                 p.textCentered(line, y, Palette.RED, 1);
                 y += BitmapFont.LINE_HEIGHT;

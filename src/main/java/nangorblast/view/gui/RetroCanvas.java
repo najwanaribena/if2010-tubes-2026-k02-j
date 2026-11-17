@@ -21,7 +21,7 @@ import javax.swing.JComponent;
 final class RetroCanvas extends JComponent {
 
     static final int WIDTH = 256;
-    static final int HEIGHT = 224;
+    static final int HEIGHT = 240;
 
     /** Satu layar yang menggambar dirinya ke framebuffer. Dipanggil di Event Dispatch Thread. */
     interface Scene {
