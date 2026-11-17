@@ -64,7 +64,7 @@ make run
 | F02 | Bomb | Not started |
 | F03 | Explosion | Not started |
 | F04 | Block | Done |
-| F05 | Enemy | Not started |
+| F05 | Enemy | Done |
 | F06 | Power-Up | Done |
 | F07 | Map | Done |
 | F08 | Score | Done |
