@@ -4,7 +4,7 @@ import java.util.function.Consumer;
 
 /**
  * Sumber input real-time selama permainan berlangsung (state PLAYING).
- * Implementasi: JLineInput (CLI), nanti SwingKeyInput (GUI).
+ * Implementasi: {@code SwingKeyInput}.
  *
  * <p>Input diterjemahkan menjadi {@link PlayerCommand} lalu diteruskan ke {@code sink}
  * (biasanya {@code BlockingQueue::offer} milik game loop). InputSource tidak pernah

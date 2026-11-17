@@ -211,10 +211,6 @@ class GameLoopTest {
         }
 
         @Override
-        public void showMessage(String message) {
-        }
-
-        @Override
         public void showError(String message) {
         }
     }

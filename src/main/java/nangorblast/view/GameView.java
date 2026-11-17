@@ -4,7 +4,7 @@ import nangorblast.model.game.GameContext;
 import nangorblast.model.game.GameState;
 
 /**
- * Kontrak tampilan (bagian "View" dari MVC). Implementasi: ConsoleView (CLI), nanti SwingView (GUI).
+ * Kontrak tampilan (bagian "View" dari MVC). Implementasi: {@code SwingView}; test memakai view palsu.
  *
  * <p>Aturan: View hanya MEMBACA model (lewat {@code context.read(...)}), tidak pernah mengubahnya.
  * Interaksi menu (pilih opsi, validasi input menu) adalah urusan View; hasilnya dikembalikan
@@ -39,9 +39,6 @@ public interface GameView extends AutoCloseable {
 
     /** F09.4 / F08 - Tampilkan hasil akhir (WIN/LOSE) dan skor akhir. */
     void showGameOver(GameState result, int finalScore);
-
-    /** Pesan informasi umum. */
-    void showMessage(String message);
 
     /** Pesan kesalahan (map tidak valid, input salah, dll). */
     void showError(String message);

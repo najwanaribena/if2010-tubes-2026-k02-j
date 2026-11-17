@@ -1,0 +1,195 @@
+package nangorblast.view.gui;
+
+import java.awt.Dimension;
+import java.awt.GraphicsEnvironment;
+import java.awt.Insets;
+import java.awt.KeyEventDispatcher;
+import java.awt.KeyboardFocusManager;
+import java.awt.Rectangle;
+import java.awt.Taskbar;
+import java.awt.Window;
+import java.awt.event.KeyEvent;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
+import java.awt.image.BufferedImage;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.function.Consumer;
+
+import javax.swing.JFrame;
+import javax.swing.SwingUtilities;
+import javax.swing.WindowConstants;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import nangorblast.view.BoardSnapshot;
+import nangorblast.view.MenuOption;
+import nangorblast.view.PauseOption;
+
+/**
+ * Window utama: satu {@link JFrame} berisi {@link RetroCanvas} yang menampilkan salah satu
+ * layar (menu utama, How to Play, atau permainan).
+ *
+ * <p>Seluruh tombol keyboard di window ini diteruskan ke satu {@link KeyHandler} aktif lewat
+ * {@link KeyEventDispatcher}, jadi input tidak bergantung pada komponen yang sedang fokus.
+ *
+ * <p>Semua method wajib dipanggil di Event Dispatch Thread.
+ */
+final class GameWindow {
+
+    private static final Logger log = LoggerFactory.getLogger(GameWindow.class);
+
+    private final JFrame frame = new JFrame("Nangor Blast");
+    private final RetroCanvas canvas = new RetroCanvas();
+    private final TitleScene titleScene = new TitleScene();
+    private final HelpScene helpScene = new HelpScene();
+    private final GameScene gameScene = new GameScene();
+    private final Set<Integer> heldKeys = new HashSet<>();
+    private final KeyEventDispatcher dispatcher = this::dispatch;
+    private KeyHandler keyHandler;
+
+    GameWindow() {
+        frame.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
+        frame.setContentPane(canvas);
+        setIcons(Sprites.appIcons());
+        frame.addWindowFocusListener(new WindowAdapter() {
+            @Override
+            public void windowLostFocus(WindowEvent e) {
+                heldKeys.clear();
+                if (keyHandler != null) {
+                    keyHandler.focusLost();
+                }
+            }
+        });
+        KeyboardFocusManager.getCurrentKeyboardFocusManager().addKeyEventDispatcher(dispatcher);
+
+        int scale = initialScale();
+        canvas.setPreferredSize(new Dimension(RetroCanvas.WIDTH * scale, RetroCanvas.HEIGHT * scale));
+        frame.pack();
+        Insets insets = frame.getInsets();
+        frame.setMinimumSize(new Dimension(RetroCanvas.WIDTH * 2 + insets.left + insets.right,
+                RetroCanvas.HEIGHT * 2 + insets.top + insets.bottom));
+        frame.setLocationRelativeTo(null);
+        frame.setVisible(true);
+    }
+
+    // ---- layar ----
+
+    void showMainMenu(String error, Consumer<MenuOption> onChoose) {
+        setKeyHandler(titleScene.prepare(error, once(onChoose)));
+        canvas.setScene(titleScene);
+    }
+
+    void showHowToPlay(Runnable onBack) {
+        Consumer<Boolean> done = once(ignored -> onBack.run());
+        setKeyHandler(helpScene.prepare(() -> done.accept(true)));
+        canvas.setScene(helpScene);
+    }
+
+    void showGame() {
+        gameScene.hideOverlay();
+        canvas.setScene(gameScene);
+    }
+
+    void updateGame(BoardSnapshot snapshot) {
+        gameScene.update(snapshot);
+        canvas.repaint();
+    }
+
+    void showPause(Consumer<PauseOption> onChoose) {
+        setKeyHandler(gameScene.showPause(once(option -> {
+            gameScene.hideOverlay();
+            onChoose.accept(option);
+        })));
+        canvas.repaint();
+    }
+
+    void showGameOver(boolean win, int finalScore, Runnable onDone) {
+        Consumer<Boolean> done = once(ignored -> onDone.run());
+        setKeyHandler(gameScene.showGameOver(win, finalScore, () -> done.accept(true)));
+        canvas.repaint();
+    }
+
+    void dispose() {
+        KeyboardFocusManager.getCurrentKeyboardFocusManager().removeKeyEventDispatcher(dispatcher);
+        frame.dispose();
+    }
+
+    // ---- keyboard ----
+
+    void setKeyHandler(KeyHandler handler) {
+        keyHandler = handler;
+    }
+
+    /** Melepas {@code handler} hanya jika ia masih handler aktif. */
+    void clearKeyHandler(KeyHandler handler) {
+        if (keyHandler == handler) {
+            keyHandler = null;
+        }
+    }
+
+    private boolean dispatch(KeyEvent e) {
+        Window source = e.getComponent() instanceof Window w ? w : SwingUtilities.getWindowAncestor(e.getComponent());
+        if (source != frame) {
+            return false;
+        }
+        switch (e.getID()) {
+            case KeyEvent.KEY_PRESSED -> {
+                boolean repeat = !heldKeys.add(e.getKeyCode());
+                if (keyHandler != null) {
+                    keyHandler.keyPressed(e, repeat);
+                    canvas.repaint();
+                }
+            }
+            case KeyEvent.KEY_RELEASED -> {
+                heldKeys.remove(e.getKeyCode());
+                if (keyHandler != null) {
+                    keyHandler.keyReleased(e);
+                }
+            }
+            default -> {
+                // KEY_TYPED tidak dipakai
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Membungkus callback pilihan menu: hanya pilihan pertama yang diteruskan, dan input
+     * keyboard dilepas sampai layar berikutnya memasang handler-nya sendiri.
+     */
+    private <T> Consumer<T> once(Consumer<T> callback) {
+        boolean[] used = {false};
+        return value -> {
+            if (used[0]) {
+                return;
+            }
+            used[0] = true;
+            keyHandler = null;
+            callback.accept(value);
+        };
+    }
+
+    // ---- ukuran & ikon ----
+
+    /** Skala bulat terbesar yang muat di sekitar 85% layar (minimal 2, maksimal 5). */
+    private static int initialScale() {
+        Rectangle screen = GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
+        int scale = (int) Math.min(screen.width * 0.85 / RetroCanvas.WIDTH, screen.height * 0.85 / RetroCanvas.HEIGHT);
+        return Math.max(2, Math.min(5, scale));
+    }
+
+    /** Ikon title bar (Windows/Linux) dan dock (macOS). */
+    private void setIcons(List<BufferedImage> icons) {
+        frame.setIconImages(icons);
+        try {
+            if (Taskbar.isTaskbarSupported() && Taskbar.getTaskbar().isSupported(Taskbar.Feature.ICON_IMAGE)) {
+                Taskbar.getTaskbar().setIconImage(icons.get(icons.size() - 1));
+            }
+        } catch (UnsupportedOperationException | SecurityException e) {
+            log.debug("Ikon taskbar tidak didukung di platform ini", e);
+        }
+    }
+}
