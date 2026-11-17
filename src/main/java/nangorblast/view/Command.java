@@ -2,7 +2,7 @@ package nangorblast.view;
 
 /**
  * Aksi abstrak dari pemain. Controller hanya mengenal Command, tidak pernah tahu
- * tombol apa yang ditekan atau dari UI mana (CLI / GUI) input berasal.
+ * tombol apa yang ditekan.
  */
 public enum Command {
     MOVE_UP,
