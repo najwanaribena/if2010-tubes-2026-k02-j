@@ -38,8 +38,15 @@ final class HelpScene implements RetroCanvas.Scene {
             new Entry("REMOTE BOMB", (p, x, y) -> Sprites.item(p, Item.REMOTE_DETONATOR, x, y, 0)),
             new Entry("+1 NYAWA", (p, x, y) -> Sprites.item(p, Item.HEART, x, y, 0)));
 
+    /** F02.3 - Setiap jenis bomb punya tampilan berbeda: Normal, Pumped, Remote. */
+    private static final List<Entry> BOMB_TYPES = List.of(
+            new Entry("NORMAL", (p, x, y) -> Sprites.item(p, Item.BOMB_NORMAL, x, y, 0)),
+            new Entry("PUMPED", (p, x, y) -> Sprites.item(p, Item.BOMB_PUMPED, x, y, 0)),
+            new Entry("REMOTE", (p, x, y) -> Sprites.item(p, Item.BOMB_REMOTE, x, y, 0)));
+
     private static final int LINE = 10;
     private static final int ROW = 18;
+    private static final int BOMB_ROW = 16;
 
     private Runnable onBack = () -> { };
     private final Menu menu = new Menu(List.of("KEMBALI"), index -> onBack.run(), () -> onBack.run(), text -> { });
@@ -55,20 +62,21 @@ final class HelpScene implements RetroCanvas.Scene {
         p.fill(0, 0, p.width(), p.height(), Palette.BLACK);
         p.textCentered("HOW TO PLAY", 8, Palette.YELLOW, 2);
 
-        p.text("KALAHKAN SEMUA MUSUH DAN DRACO,", 16, 30, Palette.WHITE);
-        p.text("LALU MASUK PINTU KELUAR.", 16, 30 + LINE, Palette.WHITE);
+        p.text("KALAHKAN SEMUA MUSUH DAN DRACO,", 16, 34, Palette.WHITE);
+        p.text("LALU MASUK PINTU KELUAR.", 16, 34 + LINE, Palette.WHITE);
 
-        int y = 56;
+        int y = 64;
         for (String[] control : CONTROLS) {
             p.text(control[0], 16, y, Palette.YELLOW);
             p.text(control[1], 72, y, Palette.WHITE);
             y += LINE;
         }
+        drawBombTypes(p, 193, 63);
 
-        drawColumn(p, LEFT, 16, 112);
-        drawColumn(p, RIGHT, 134, 112);
+        drawColumn(p, LEFT, 16, 124);
+        drawColumn(p, RIGHT, 134, 124);
 
-        menu.draw(p, 208);
+        menu.draw(p, 224);
     }
 
     private static void drawColumn(Pixels p, List<Entry> entries, int x, int y) {
@@ -76,6 +84,15 @@ final class HelpScene implements RetroCanvas.Scene {
             entry.icon().draw(p, x, y);
             p.text(entry.label(), x + 22, y + 5, Palette.WHITE);
             y += ROW;
+        }
+    }
+
+    /** Daftar jenis bomb di samping daftar kontrol, lebih rapat dari legenda utama. */
+    private static void drawBombTypes(Pixels p, int x, int y) {
+        for (Entry entry : BOMB_TYPES) {
+            entry.icon().draw(p, x, y);
+            p.text(entry.label(), x + 18, y + 6, Palette.WHITE);
+            y += BOMB_ROW;
         }
     }
 }
