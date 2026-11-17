@@ -50,7 +50,7 @@ make run
 | NIM | Nama | Fitur |
 |---|---|---|
 | 18225028 | Rafif Muhammad Ransi Anargya | F05.2, F05.3 |
-| 18225086 | Najwan Aribena Pratama | F00, F08, F09 |
+| 18225086 | Najwan Aribena Pratama | F00, F08, F09, B01 |
 | 18225090 | Aryangga Fadillah Arham | F00.3, F04, F06, F07 |
 | 18225096 | Jennifer Victoria G. | F01, F02, F03 |
 
