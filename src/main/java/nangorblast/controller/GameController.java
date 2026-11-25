@@ -36,7 +36,7 @@ public class GameController {
         this.config = config;
         this.view = ui.view();
         this.input = ui.input();
-        this.initializer = new GameInitializer(config.timerSeconds());
+        this.initializer = new GameInitializer(config.timerSeconds(), config.ticksPerSecond());
         this.scoreManager = new ScoreManager(context);
     }
 

@@ -1,4 +1,3 @@
-
 package nangorblast.model.bomb;
 
 import nangorblast.model.entity.Entity;

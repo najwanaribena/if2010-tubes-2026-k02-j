@@ -28,13 +28,26 @@ import nangorblast.model.powerup.PowerUpType;
 public class EntityFactory {
 
     private final Random random;
+    private final int ticksPerSecond;
 
     public EntityFactory() {
         this(new Random());
     }
 
     public EntityFactory(Random random) {
+        this(random, Player.DEFAULT_TICKS_PER_SECOND);
+    }
+
+    /**
+     * @param ticksPerSecond jumlah tick per detik dari config, diteruskan ke Player dan Enemy
+     *                       supaya durasi dalam detik (fuse, gerak, invulnerability) tetap benar
+     */
+    public EntityFactory(Random random, int ticksPerSecond) {
+        if (ticksPerSecond <= 0) {
+            throw new IllegalArgumentException("ticksPerSecond harus positif, didapat: " + ticksPerSecond);
+        }
         this.random = Objects.requireNonNull(random, "random tidak boleh null");
+        this.ticksPerSecond = ticksPerSecond;
     }
 
     /** Kumpulan entitas hasil pembacaan map. */
@@ -65,6 +78,8 @@ public class EntityFactory {
             }
         }
         ensureGuaranteedRemoteDetonator(blocks, powerUps);
+        players.forEach(player -> player.setTicksPerSecond(ticksPerSecond));
+        enemies.forEach(enemy -> enemy.setTicksPerSecond(ticksPerSecond));
         return new Entities(players, enemies, blocks, powerUps);
     }
 
