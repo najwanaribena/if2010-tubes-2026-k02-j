@@ -1,0 +1,106 @@
+package nangorblast.view.gui;
+
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
+
+import javax.swing.SwingUtilities;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import nangorblast.model.game.GameContext;
+import nangorblast.model.game.GameState;
+import nangorblast.view.BoardSnapshot;
+import nangorblast.view.GameView;
+import nangorblast.view.MenuOption;
+import nangorblast.view.PauseOption;
+
+/**
+ * Implementasi {@link GameView} dengan Swing.
+ *
+ * <h2>Aturan thread</h2>
+ * <ul>
+ *   <li>Method menu ({@link #showMainMenu()}, {@link #showPauseMenu()}, dst.) dipanggil dari
+ *       thread controller. Layar ditampilkan lewat {@code invokeLater}, lalu thread controller
+ *       menunggu sampai pemain memilih. Thread controller tidak pernah menjalankan kode Swing.</li>
+ *   <li>{@link #render(GameContext)} dipanggil dari thread render. Snapshot diambil di bawah
+ *       read lock, lalu diserahkan ke Event Dispatch Thread. EDT tidak pernah menyentuh lock
+ *       GameContext, sehingga UI dan game loop tidak bisa saling deadlock.</li>
+ * </ul>
+ */
+public final class SwingView implements GameView {
+
+    private static final Logger log = LoggerFactory.getLogger(SwingView.class);
+
+    private final GameWindow window;
+    private final AtomicReference<BoardSnapshot> latest = new AtomicReference<>();
+    private final AtomicBoolean updateQueued = new AtomicBoolean();
+    private volatile String pendingError;
+
+    SwingView(GameWindow window) {
+        this.window = window;
+    }
+
+    @Override
+    public MenuOption showMainMenu() {
+        String error = pendingError;
+        pendingError = null;
+        return await(done -> window.showMainMenu(error, done));
+    }
+
+    @Override
+    public void showHowToPlay() {
+        await(done -> window.showHowToPlay(() -> done.accept(Boolean.TRUE)));
+    }
+
+    @Override
+    public void enterGameScreen() {
+        SwingUtilities.invokeLater(window::showGame);
+    }
+
+    @Override
+    public void render(GameContext context) {
+        latest.set(context.read(() -> BoardSnapshot.capture(context)));
+        // jika EDT sedang sibuk, frame lama dilewati dan hanya snapshot terbaru yang digambar
+        if (updateQueued.compareAndSet(false, true)) {
+            SwingUtilities.invokeLater(() -> {
+                updateQueued.set(false);
+                window.updateGame(latest.get());
+            });
+        }
+    }
+
+    @Override
+    public PauseOption showPauseMenu() {
+        return await(window::showPause);
+    }
+
+    @Override
+    public void showGameOver(GameState result, int finalScore) {
+        await(done -> window.showGameOver(result == GameState.WIN, finalScore, () -> done.accept(Boolean.TRUE)));
+    }
+
+    /** Pesan ditampilkan di menu utama berikutnya (mis. map tidak valid, F00.3 poin 7). */
+    @Override
+    public void showError(String message) {
+        log.warn(message);
+        pendingError = message;
+    }
+
+    @Override
+    public void close() {
+        SwingUtilities.invokeLater(window::dispose);
+    }
+
+    /** Menampilkan layar di EDT lalu menunggu hasil pilihan pemain. */
+    private static <T> T await(Consumer<Consumer<T>> show) {
+        if (SwingUtilities.isEventDispatchThread()) {
+            throw new IllegalStateException("Menu tidak boleh ditunggu dari Event Dispatch Thread");
+        }
+        CompletableFuture<T> result = new CompletableFuture<>();
+        SwingUtilities.invokeLater(() -> show.accept(result::complete));
+        return result.join();
+    }
+}

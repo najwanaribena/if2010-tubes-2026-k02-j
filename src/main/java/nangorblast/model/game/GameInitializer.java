@@ -1,5 +1,7 @@
 package nangorblast.model.game;
 
+import java.util.Random;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -23,6 +25,10 @@ public class GameInitializer {
 
     public GameInitializer(int initialTimerSeconds) {
         this(new EntityFactory(), initialTimerSeconds);
+    }
+
+    public GameInitializer(int initialTimerSeconds, int ticksPerSecond) {
+        this(new EntityFactory(new Random(), ticksPerSecond), initialTimerSeconds);
     }
 
     public GameInitializer(EntityFactory factory, int initialTimerSeconds) {

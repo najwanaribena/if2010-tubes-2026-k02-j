@@ -19,7 +19,7 @@ import nangorblast.view.UserInterface;
  *
  * <p>Mengatur alur menu utama dan siklus permainan. Controller hanya berkomunikasi
  * dengan View lewat interface {@link GameView} / {@link InputSource}, sehingga
- * sama untuk mode CLI maupun GUI.
+ * controller tidak bergantung pada library UI tertentu.
  */
 public class GameController {
 
@@ -36,13 +36,13 @@ public class GameController {
         this.config = config;
         this.view = ui.view();
         this.input = ui.input();
-        this.initializer = new GameInitializer(config.timerSeconds());
+        this.initializer = new GameInitializer(config.timerSeconds(), config.ticksPerSecond());
         this.scoreManager = new ScoreManager(context);
     }
 
     /** F09.1 - Loop menu utama sampai pemain memilih Exit. */
     public void run() {
-        log.info("Nangor Blast dimulai (mode {})", config.uiMode());
+        log.info("Nangor Blast dimulai");
         while (true) {
             context.write(() -> context.setGameState(GameState.MENU));
             switch (view.showMainMenu()) {

@@ -47,6 +47,14 @@ class GameInitializerTest {
     }
 
     @Test
+    void configuredTicksPerSecondReachesPlayersAndEnemies() throws Exception {
+        new GameInitializer(TIMER, 20).initialize(context, map);
+
+        context.getPlayers().forEach(player -> assertEquals(20, player.getTicksPerSecond()));
+        context.getEnemies().forEach(enemy -> assertEquals(20, enemy.getTicksPerSecond()));
+    }
+
+    @Test
     void restartRestoresInitialState() throws Exception {
         initializer.initialize(context, map);
 
