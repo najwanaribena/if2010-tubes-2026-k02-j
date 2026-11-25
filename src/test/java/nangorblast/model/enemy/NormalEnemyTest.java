@@ -196,13 +196,15 @@ class NormalEnemyTest {
     }
 
     @Test
-    void enemyWithoutDamageablePlayerDoesNotCrash() {
+    void plainPlayerTakesContactDamageWithoutCrashing() {
         context.getPlayers().clear();
         Player plain = new Player(1, new Position(9, 1));
         context.getPlayers().add(plain);
+
         NormalEnemy enemy = enemyAt(9, 3);
         tick(enemy, 30);
-        assertEquals(Player.INITIAL_LIVES, plain.getLives());
+
+        assertEquals(Player.INITIAL_LIVES - 1, plain.getLives());
     }
 
     @Test
