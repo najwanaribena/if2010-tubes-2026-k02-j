@@ -505,6 +505,7 @@ public class Player extends Entity implements Damageable {
      * @param source objek yang menyebabkan Player menerima damage
      * @return true jika Player berhasil menerima damage
      */
+    @Override
     public boolean takeDamage(Entity source) {
         // Jika sumber damage adalah Explosion, gunakan mekanisme deduplikasi.
         if (source instanceof Explosion explosion) {
@@ -527,7 +528,6 @@ public class Player extends Entity implements Damageable {
      * @param context kondisi game saat damage diterima
      * @return true jika damage berhasil diterapkan
      */
-    @Override
     public boolean takeDamage(Entity source, GameContext context) {
         if (context != null) {
             lastContext = context;
