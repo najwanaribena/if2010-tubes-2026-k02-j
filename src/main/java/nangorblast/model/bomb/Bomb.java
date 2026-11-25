@@ -96,6 +96,18 @@ public abstract class Bomb extends Entity implements Tickable {
     }
 
     /**
+     * Memastikan owner tidak null sebelum subclass membaca blastRange-nya.
+     * Dipakai di constructor subclass karena argumen super(...) dievaluasi lebih dulu
+     * daripada validasi di constructor {@link Bomb}.
+     */
+    protected static Player requireOwner(Player owner) {
+        if (owner == null) {
+            throw new IllegalArgumentException("Owner bomb tidak boleh null");
+        }
+        return owner;
+    }
+
+    /**
      * Mengembalikan jenis bomb yang digunakan.
      * Setiap subclass harus menentukan jenis bomb-nya sendiri.
      *
