@@ -2,6 +2,7 @@ package nangorblast.model.player;
 
 import java.util.ArrayDeque;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Queue;
@@ -43,7 +44,7 @@ public class Player extends Entity implements Damageable {
 
     private static final Logger log = LoggerFactory.getLogger(Player.class);
 
-     // ---- Konfigurasi awal dan batas maksimum atribut Player ----
+    // ---- Konfigurasi awal dan batas maksimum atribut Player ----
 
     /** Jumlah nyawa yang dimiliki Player saat pertama kali bermain. */
     public static final int INITIAL_LIVES = 3;
@@ -57,19 +58,25 @@ public class Player extends Entity implements Damageable {
     public static final int INITIAL_BLAST_RANGE = 1;
     /** Batas maksimum jarak ledakan bomb, dihitung dalam tile. */
     public static final int MAX_BLAST_RANGE = 5;
-    /** Kecepatan awal Player, yaitu satu tile per satuan waktu gerak. */
+    /** Kecepatan awal Player, sebagai pengali dari {@link #BASE_MOVE_SECONDS}. */
     public static final double INITIAL_SPEED = 1.0;
-    
+
     /** F06.2 Speed Up: +50% per Power-Up, maksimum +100% dari kecepatan awal. */
     public static final double MAX_SPEED = 2.0;
 
     // ---- Konfigurasi waktu ----
     /**
-     * Jumlah tick dalam satu detik.
-     * Dengan tick.ms=100, game menjalankan 10 tick setiap detik.
-     * Nilai ini digunakan untuk mengubah durasi dalam detik menjadi tick.
+     * Jumlah tick per detik bawaan (tick.ms=100). Nilai sebenarnya diatur lewat
+     * {@link #setTicksPerSecond(int)} sesuai config.
      */
-    private static final int TICKS_PER_SECOND = 10;
+    public static final int DEFAULT_TICKS_PER_SECOND = 10;
+
+    /**
+     * Jeda antargerakan satu tile pada speed 1.0, dalam detik (2,5 tile per detik).
+     * Speed Up memperpendek jeda ini: speed 1.5 menjadi sekitar 3,3 tile per detik dan
+     * speed 2.0 menjadi 5 tile per detik.
+     */
+    public static final double BASE_MOVE_SECONDS = 0.4;
 
     /** Lama perlindungan Player setelah respawn (F01.2.4): 1,5 detik. */
     private static final double INVULNERABILITY_SECONDS = 1.5;
@@ -80,6 +87,8 @@ public class Player extends Entity implements Damageable {
     // ---- Atribut Player ----
     /** Identitas Player untuk membedakan Player 1 dan Player 2. */
     private final int id;
+    /** Jumlah tick dalam satu detik, dipakai untuk mengubah durasi detik menjadi tick. */
+    private int ticksPerSecond = DEFAULT_TICKS_PER_SECOND;
     /** Arah terakhir yang dihadapi Player. */
     private Direction direction;
     /** Jumlah nyawa Player yang masih tersisa. */
@@ -106,7 +115,7 @@ public class Player extends Entity implements Damageable {
      * Tick ketika perlindungan damage Player berakhir.
      * Digunakan agar durasi invulnerability dapat dihitung berdasarkan
      * waktu permainan, bukan berdasarkan jumlah pemanggilan method.
-     */    
+     */
     private long invulnerableUntilTick;
 
     /**
@@ -118,7 +127,7 @@ public class Player extends Entity implements Damageable {
     private boolean hasMoved;
     /** Menandakan apakah Player sudah mendapatkan Remote Detonator. */
     private boolean remoteUnlocked;
-    
+
     /**
      * Jenis bomb yang akan dipasang berikutnya.
      * Player dapat menggantinya melalui switchBombType().
@@ -165,13 +174,13 @@ public class Player extends Entity implements Damageable {
         super.reset();
         resetStats();
     }
-    
+
     /**
      * Mengembalikan seluruh atribut Player ke kondisi awal permainan.
      *
      * Method ini dipisahkan agar pengaturan atribut awal tidak perlu
      * ditulis berulang kali. Dipanggil saat Player dibuat dan saat restart.
-     */    
+     */
     private void resetStats() {
         direction = Direction.DOWN;
         lives = INITIAL_LIVES;
@@ -223,23 +232,20 @@ public class Player extends Entity implements Damageable {
         if (map == null) {
             return false;
         }
-        
+
         // Mengambil tick permainan saat ini untuk mengatur waktu pergerakan.
         long currentTick = context.getTickCount();
 
         // Menghitung jarak waktu minimum antargerakan berdasarkan kecepatan.
-        // Contoh (10 tick/detik): speed 1.0 berarti bergerak setiap 10 tick (1 detik).
-        //                         speed 2.0 berarti bergerak setiap 5 tick (0,5 detik).
-        int movementInterval = Math.max(
-                1,
-                (int) Math.ceil(TICKS_PER_SECOND / speed)
-        );
-        
+        // Contoh (10 tick/detik): speed 1.0 berarti bergerak setiap 4 tick (0,4 detik).
+        //                         speed 2.0 berarti bergerak setiap 2 tick (0,2 detik).
+        int movementInterval = ticks(BASE_MOVE_SECONDS / speed);
+
         // Jika belum waktunya bergerak kembali, Player tetap di posisi sekarang.
         if (hasMoved && currentTick < nextMoveTick) {
             return false;
         }
-        
+
         // Menghitung posisi satu tile di depan sesuai arah gerakan.
         Position next = getPosition().move(dir);
 
@@ -374,18 +380,9 @@ public class Player extends Entity implements Damageable {
 
         // Mengubah waktu fuse dari detik menjadi tick.
         // Fuse adalah waktu tunggu sebelum bomb meledak secara otomatis.
-        int normalFuseTicks = (int) Math.ceil(
-                NormalBomb.FUSE_SECONDS * TICKS_PER_SECOND
-        );
-
-        int pumpedFuseTicks = (int) Math.ceil(
-                PumpedBomb.FUSE_SECONDS * TICKS_PER_SECOND
-        );
-
-        int explosionTicks = Math.max(
-                1,
-                (int) Math.ceil(EXPLOSION_SECONDS * TICKS_PER_SECOND)
-        );
+        int normalFuseTicks = ticks(NormalBomb.FUSE_SECONDS);
+        int pumpedFuseTicks = ticks(PumpedBomb.FUSE_SECONDS);
+        int explosionTicks = ticks(EXPLOSION_SECONDS);
 
         // Membuat objek bomb sesuai jenis yang dipilih Player.
         // Semua bomb ditempatkan pada posisi Player saat ini.
@@ -554,14 +551,10 @@ public class Player extends Entity implements Damageable {
         setPosition(findRespawnPosition(context));
 
         // Memberikan perlindungan agar Player tidak langsung terkena damage lagi.
-        invulnerable = true;
-
-        // Mengubah durasi perlindungan 1,5 detik menjadi jumlah tick.
-        int invulnerabilityTicks = (int) Math.ceil(INVULNERABILITY_SECONDS * TICKS_PER_SECOND);
-
-        // Menentukan kapan perlindungan akan berakhir.
+        // Perlindungan berakhir 1,5 detik (dalam tick) setelah respawn.
         long currentTick = context == null ? 0L : context.getTickCount();
-        invulnerableUntilTick = currentTick + invulnerabilityTicks;
+        invulnerable = true;
+        invulnerableUntilTick = currentTick + ticks(INVULNERABILITY_SECONDS);
 
         // Mengatur ulang jadwal pergerakan agar Player dapat bergerak
         // kembali setelah respawn tanpa harus menunggu interval sebelumnya.
@@ -586,10 +579,20 @@ public class Player extends Entity implements Damageable {
      * @return true jika Player menerima damage
      */
     public boolean hitByExplosion(Explosion explosion, GameContext context) {
+        if (context != null) {
+            lastContext = context;
+        }
+
         // Ledakan yang sudah selesai tidak akan dicek lagi, jadi tidak perlu disimpan.
         explosionsTaken.removeIf(taken -> !taken.isActive());
 
         if (explosion == null || explosionsTaken.contains(explosion)) {
+            return false;
+        }
+
+        // Player yang sedang kebal tidak mencatat ledakan ini, sehingga ledakan yang
+        // masih berlangsung tetap bisa mengenai Player setelah invulnerability habis.
+        if (!isActive() || !isAlive() || isInvulnerable()) {
             return false;
         }
 
@@ -602,8 +605,9 @@ public class Player extends Entity implements Damageable {
     /**
      * Memeriksa apakah Player masih memiliki perlindungan dari damage.
      *
-     * Perlindungan akan berakhir ketika tick permainan mencapai
-     * invulnerableUntilTick.
+     * Perlindungan berakhir ketika tick permainan mencapai invulnerableUntilTick.
+     * Method ini hanya membaca state, sehingga aman dipanggil oleh view
+     * yang hanya memegang read lock.
      *
      * @return true jika Player masih kebal terhadap damage
      */
@@ -617,12 +621,31 @@ public class Player extends Entity implements Damageable {
                 ? 0L
                 : lastContext.getTickCount();
 
-        // Jika waktu perlindungan sudah habis, status invulnerable dimatikan.
-        if (currentTick >= invulnerableUntilTick) {
-            invulnerable = false;
-        }
+        return currentTick < invulnerableUntilTick;
+    }
 
-        return invulnerable;
+    // ---- Waktu ----
+
+    /**
+     * Mengatur jumlah tick per detik sesuai config.
+     *
+     * @param ticksPerSecond jumlah tick dalam satu detik, harus positif
+     */
+    public void setTicksPerSecond(int ticksPerSecond) {
+        if (ticksPerSecond <= 0) {
+            throw new IllegalArgumentException("ticksPerSecond harus positif, didapat: " + ticksPerSecond);
+        }
+        this.ticksPerSecond = ticksPerSecond;
+    }
+
+    /** Mengambil jumlah tick per detik yang dipakai Player. */
+    public int getTicksPerSecond() {
+        return ticksPerSecond;
+    }
+
+    /** Mengubah durasi dalam detik menjadi tick, minimal 1 tick. */
+    private int ticks(double seconds) {
+        return Math.max(1, (int) Math.round(seconds * ticksPerSecond));
     }
 
     /**
@@ -657,7 +680,7 @@ public class Player extends Entity implements Damageable {
         Queue<Position> queue = new ArrayDeque<>();
         // Set visited menyimpan posisi yang sudah diperiksa
         // agar posisi yang sama tidak diproses berulang kali.
-        Set<Position> visited = new java.util.HashSet<>();
+        Set<Position> visited = new HashSet<>();
 
         // Pencarian dimulai dari posisi spawn.
         queue.add(spawn);

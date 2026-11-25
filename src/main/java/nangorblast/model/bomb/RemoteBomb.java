@@ -1,7 +1,7 @@
-
 package nangorblast.model.bomb;
 
 import nangorblast.model.entity.Position;
+import nangorblast.model.game.GameContext;
 import nangorblast.model.player.Player;
 
 /**
@@ -66,7 +66,7 @@ public class RemoteBomb extends Bomb {
      * @param context kondisi game yang sedang berjalan
      */
     @Override
-    public void tick(nangorblast.model.game.GameContext context) {
+    public void tick(GameContext context) {
         // Sengaja kosong: Remote Bomb menunggu perintah detonate dari Player.
     }
 }

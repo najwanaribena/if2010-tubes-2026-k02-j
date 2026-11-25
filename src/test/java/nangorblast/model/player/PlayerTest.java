@@ -87,8 +87,8 @@ class PlayerTest {
     void moveIsThrottledBySpeed() {
         assertTrue(player.move(Direction.DOWN, context));
 
-        assertFalse(player.move(Direction.DOWN, context), "speed 1.0 = 1 tile per 10 tick");
-        Sim.step(context, 9);
+        assertFalse(player.move(Direction.DOWN, context), "speed 1.0 = 1 tile per 4 tick");
+        Sim.step(context, 3);
         assertFalse(player.move(Direction.DOWN, context));
         Sim.step(context, 1);
         assertTrue(player.move(Direction.DOWN, context));
@@ -100,9 +100,25 @@ class PlayerTest {
         player.increaseSpeed();
         assertTrue(player.move(Direction.DOWN, context));
 
-        Sim.step(context, 5);
+        Sim.step(context, 1);
+        assertFalse(player.move(Direction.DOWN, context));
+        Sim.step(context, 1);
 
-        assertTrue(player.move(Direction.DOWN, context), "speed 2.0 = 1 tile per 5 tick");
+        assertTrue(player.move(Direction.DOWN, context), "speed 2.0 = 1 tile per 2 tick");
+    }
+
+    @Test
+    void timingFollowsConfiguredTicksPerSecond() {
+        player.setTicksPerSecond(20);
+        assertTrue(player.move(Direction.DOWN, context));
+
+        Sim.step(context, 7);
+        assertFalse(player.move(Direction.DOWN, context), "0,4 detik = 8 tick pada 20 tick/detik");
+        Sim.step(context, 1);
+        assertTrue(player.move(Direction.DOWN, context));
+
+        assertTrue(player.placeBomb(context));
+        assertEquals(60, context.getBombs().get(0).getFuseTicks(), "fuse 3 detik = 60 tick");
     }
 
     @Test
@@ -267,6 +283,23 @@ class PlayerTest {
 
         assertFalse(player.takeDamage(null, context));
         assertEquals(2, player.getLives());
+    }
+
+    @Test
+    void explosionStillHitsOnceInvulnerabilityEndsDuringIt() {
+        player.takeDamage(null, context);
+        Sim.step(context, 14);
+        Explosion explosion = new Explosion(SPAWN, player, BombType.NORMAL, 1, 5);
+        context.getExplosions().add(explosion);
+
+        Sim.step(context, 1);
+        assertEquals(2, player.getLives(), "masih invulnerable saat ledakan muncul");
+
+        Sim.step(context, 1);
+        assertEquals(1, player.getLives(), "ledakan yang sama mengenai setelah invulnerability habis");
+
+        Sim.step(context, 3);
+        assertEquals(1, player.getLives(), "satu ledakan hanya memberi damage sekali");
     }
 
     @Test
