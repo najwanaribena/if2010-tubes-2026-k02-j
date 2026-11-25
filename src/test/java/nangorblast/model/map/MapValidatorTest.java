@@ -159,7 +159,9 @@ class MapValidatorTest {
                 "#E....D.....E#",
                 "##############"
         );
-        assertThrows(InvalidMapException.class, () -> MapValidator.validate(new GameMap(boxedExit)));
+        InvalidMapException e = assertThrows(InvalidMapException.class,
+                () -> MapValidator.validate(new GameMap(boxedExit)));
+        assertTrue(e.getMessage().endsWith("kolom 13, baris 2"), e.getMessage());
     }
 
     @Test

@@ -20,8 +20,14 @@ import nangorblast.model.entity.Position;
  *       serta memiliki Indestructible Block ('#') dan Destructible Block ('D').</li>
  *   <li>Seluruh titik spawn dan pintu keluar berada pada tile yang dapat dilalui dan tidak saling menempati.</li>
  *   <li>Player memiliki jalur menuju Boss, seluruh Normal Enemy, pintu keluar, dan sumber Remote Detonator,
- *       dengan memperhitungkan penghancuran Destructible Block ('D') maupun Reinforced Block ('R').</li>
+ *       dengan memperhitungkan penghancuran Destructible Block ('D') maupun Reinforced Block ('R').
+ *       Reinforced Block dianggap bisa dilalui karena Pumped Bomb tersedia sejak awal (F02.2.2),
+ *       dan Green Garden tidak punya mekanisme lingkungan lain (F07.3.1).</li>
  * </ol>
+ *
+ * <p>Poin 3 (setiap spawn 'E' menghasilkan tepat satu Normal Enemy) dicek oleh
+ * {@code GameInitializer} setelah entitas dibuat. Posisi pada pesan kesalahan ditulis
+ * sebagai kolom dan baris mulai dari 1, sama seperti pada file map.
  */
 public final class MapValidator {
 
@@ -127,10 +133,10 @@ public final class MapValidator {
     private static void checkSpawn(GameMap map, Position pos, String label, Set<Position> occupied)
             throws InvalidMapException {
         if (pos == null || !map.isPassableInitial(pos)) {
-            throw new InvalidMapException("Posisi " + label + " tidak valid atau tidak dapat dilalui: " + pos);
+            throw new InvalidMapException("Posisi " + label + " tidak valid atau tidak dapat dilalui: " + describe(pos));
         }
         if (!occupied.add(pos)) {
-            throw new InvalidMapException("Posisi spawn saling menempati di " + pos);
+            throw new InvalidMapException("Posisi spawn saling menempati di " + describe(pos));
         }
     }
 
@@ -140,18 +146,19 @@ public final class MapValidator {
 
         Position boss = map.getBossSpawn();
         if (!reachable.contains(boss)) {
-            throw new InvalidMapException("Player tidak memiliki jalur untuk mencapai Boss pada " + boss);
+            throw new InvalidMapException("Player tidak memiliki jalur untuk mencapai Boss pada " + describe(boss));
         }
 
         Position exit = map.getExitPosition();
         if (!reachable.contains(exit)) {
-            throw new InvalidMapException("Player tidak memiliki jalur untuk mencapai pintu keluar pada " + exit);
+            throw new InvalidMapException(
+                    "Player tidak memiliki jalur untuk mencapai pintu keluar pada " + describe(exit));
         }
 
         for (Position enemy : map.getEnemySpawns()) {
             if (!reachable.contains(enemy)) {
                 throw new InvalidMapException(
-                        "Player tidak memiliki jalur untuk mencapai Normal Enemy pada " + enemy);
+                        "Player tidak memiliki jalur untuk mencapai Normal Enemy pada " + describe(enemy));
             }
         }
 
@@ -161,5 +168,10 @@ public final class MapValidator {
             throw new InvalidMapException(
                     "Player tidak memiliki jalur untuk memperoleh Remote Detonator (F06.3.9)");
         }
+    }
+
+    /** Posisi dalam format yang sama dengan file map: kolom dan baris mulai dari 1. */
+    static String describe(Position pos) {
+        return pos == null ? "(tidak ada)" : "kolom " + (pos.x() + 1) + ", baris " + (pos.y() + 1);
     }
 }

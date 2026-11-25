@@ -141,6 +141,24 @@ class GameInitializerTest {
         assertTrue(context.getPlayers().isEmpty());
     }
 
+    @Test
+    void spawnWithoutExactlyOneNormalEnemyIsRejectedAndContextUntouched() {
+        EntityFactory droppingFactory = new EntityFactory() {
+            @Override
+            public Entities createAll(GameMap map) throws InvalidMapException {
+                Entities entities = super.createAll(map);
+                List<Enemy> enemies = new ArrayList<>(entities.enemies());
+                enemies.remove(enemies.stream().filter(enemy -> !enemy.isBoss()).findFirst().orElseThrow());
+                return new Entities(entities.players(), enemies, entities.blocks(), entities.powerUps());
+            }
+        };
+
+        assertThrows(InvalidMapException.class,
+                () -> new GameInitializer(droppingFactory, TIMER).initialize(context, map));
+        assertEquals(GameState.MENU, context.getGameState());
+        assertTrue(context.getPlayers().isEmpty());
+    }
+
     private void assertInitialState() {
         assertEquals(1, context.getPlayers().size());
         assertEquals(new Position(1, 1), context.getPlayer().getPosition());
