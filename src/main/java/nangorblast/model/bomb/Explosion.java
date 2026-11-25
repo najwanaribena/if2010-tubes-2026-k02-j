@@ -139,6 +139,11 @@ public class Explosion extends Entity implements Tickable {
 
             // Menandai bahwa efek ledakan sudah diterapkan.
             effectsApplied = true;
+        } else {
+            // Player yang berjalan masuk ke tile ledakan selama 0,5 detik tetap terkena (F03.2.3).
+            // Enemy memeriksa ledakan sendiri di Enemy.tick; hitByExplosion() pada Player
+            // menjamin satu ledakan hanya memberi damage satu kali per Player.
+            hitPlayersInArea(context);
         }
 
         // Mengurangi sisa waktu ledakan sebanyak satu tick.
@@ -234,22 +239,8 @@ public class Explosion extends Entity implements Tickable {
      */
     private void applyExplosionEffects(GameContext context) {
 
-        // Memeriksa seluruh Player yang ada di dalam game.
-        for (Player player : context.getPlayers()) {
-
-            // Player yang tidak aktif atau sudah tidak memiliki nyawa dilewati.
-            if (!player.isActive() || !player.isAlive()) {
-                continue;
-            }
-
-            // Memeriksa apakah posisi Player termasuk area ledakan.
-            if (affectedTiles.contains(player.getPosition())) {
-
-                // Memberikan efek ledakan kepada Player.
-                // Context diteruskan agar perhitungan damage menggunakan kondisi game saat ini.
-                player.hitByExplosion(this, context);
-            }
-        }
+        // Memberikan damage kepada Player yang berada di area ledakan.
+        hitPlayersInArea(context);
 
         // Memeriksa seluruh Enemy dan Boss yang ada di dalam game.
         for (Enemy enemy : context.getEnemies()) {
@@ -283,6 +274,25 @@ public class Explosion extends Entity implements Tickable {
 
                 // Memicu ledakan bomb tersebut tanpa menunggu fuse selesai.
                 bomb.detonate(context);
+            }
+        }
+    }
+
+    /**
+     * Memberikan damage kepada setiap Player hidup yang berada di area ledakan.
+     * Aman dipanggil berulang: Player menolak ledakan yang sama untuk kedua kalinya.
+     */
+    private void hitPlayersInArea(GameContext context) {
+        for (Player player : context.getPlayers()) {
+
+            // Player yang tidak aktif atau sudah tidak memiliki nyawa dilewati.
+            if (!player.isActive() || !player.isAlive()) {
+                continue;
+            }
+
+            // Memeriksa apakah posisi Player termasuk area ledakan.
+            if (affectedTiles.contains(player.getPosition())) {
+                player.hitByExplosion(this, context);
             }
         }
     }
