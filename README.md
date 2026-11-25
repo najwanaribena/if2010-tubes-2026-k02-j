@@ -59,10 +59,10 @@ make run
 | Code | Feature | Status |
 |---|---|---|
 | F00 | Initialization & Restart | Done |
-| F00.3 | Map Validation | In progress |
-| F01 | Player | Not started |
-| F02 | Bomb | Not started |
-| F03 | Explosion | Not started |
+| F00.3 | Map Validation | Done |
+| F01 | Player | Done |
+| F02 | Bomb | Done |
+| F03 | Explosion | Done |
 | F04 | Block | Done |
 | F05 | Enemy | Done |
 | F06 | Power-Up | Done |

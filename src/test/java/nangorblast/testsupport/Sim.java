@@ -8,7 +8,8 @@ import nangorblast.model.bomb.Explosion;
 import nangorblast.model.enemy.Enemy;
 import nangorblast.model.entity.Position;
 import nangorblast.model.game.GameContext;
-import nangorblast.model.game.GameInitializer;
+import nangorblast.model.game.EntityFactory;
+import nangorblast.model.game.GameState;
 import nangorblast.model.map.GameMap;
 import nangorblast.model.map.InvalidMapException;
 
@@ -42,11 +43,24 @@ public final class Sim {
     private Sim() {
     }
 
-    /** Permainan baru di {@link #ROWS}: 1 player di (1,1), tanpa enemy. */
+    /**
+     * Permainan baru di {@link #ROWS}: 1 player di (1,1), tanpa enemy.
+     *
+     * <p>Sengaja tidak lewat GameInitializer, karena map tanpa enemy dan boss ini tidak lolos
+     * validasi F00.3. Isi context mengikuti GameInitializer.initialize.
+     */
     public static GameContext newGame() {
         try {
+            GameMap map = new GameMap(ROWS);
+            EntityFactory.Entities entities = new EntityFactory().createAll(map);
             GameContext context = new GameContext();
-            new GameInitializer(300).initialize(context, new GameMap(ROWS));
+            context.setCurrentMap(map);
+            context.getPlayers().addAll(entities.players());
+            context.getEnemies().addAll(entities.enemies());
+            context.getBlocks().addAll(entities.blocks());
+            context.getPowerUps().addAll(entities.powerUps());
+            context.setTimerSeconds(300);
+            context.setGameState(GameState.PLAYING);
             return context;
         } catch (InvalidMapException e) {
             throw new IllegalStateException(e);

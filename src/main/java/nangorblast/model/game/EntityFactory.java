@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Random;
+import java.util.Set;
 
 import nangorblast.model.block.Block;
 import nangorblast.model.block.DestructibleBlock;
@@ -15,6 +16,7 @@ import nangorblast.model.enemy.NormalEnemy;
 import nangorblast.model.entity.Position;
 import nangorblast.model.map.GameMap;
 import nangorblast.model.map.InvalidMapException;
+import nangorblast.model.map.MapValidator;
 import nangorblast.model.player.Player;
 import nangorblast.model.powerup.PowerUp;
 import nangorblast.model.powerup.PowerUpType;
@@ -77,33 +79,43 @@ public class EntityFactory {
                 create(map.getInitialSymbol(pos), pos, players, enemies, blocks, powerUps);
             }
         }
-        ensureGuaranteedRemoteDetonator(blocks, powerUps);
+        ensureGuaranteedRemoteDetonator(map, blocks, powerUps);
         players.forEach(player -> player.setTicksPerSecond(ticksPerSecond));
         enemies.forEach(enemy -> enemy.setTicksPerSecond(ticksPerSecond));
         return new Entities(players, enemies, blocks, powerUps);
     }
 
-    private void ensureGuaranteedRemoteDetonator(List<Block> blocks, List<PowerUp> powerUps) {
+    private void ensureGuaranteedRemoteDetonator(GameMap map, List<Block> blocks, List<PowerUp> powerUps) {
         boolean alreadyPresent = powerUps.stream()
                 .anyMatch(pu -> pu.getType() == PowerUpType.REMOTE_DETONATOR);
         if (alreadyPresent) {
             return;
         }
 
-        List<Integer> destructibleIndices = new ArrayList<>();
+        List<Integer> allDestructibles = new ArrayList<>();
+        List<Integer> reachableDestructibles = new ArrayList<>();
+        Position playerSpawn = map.getPlayerSpawn();
+        Set<Position> reachable = playerSpawn != null
+                ? MapValidator.findReachablePositions(map, playerSpawn)
+                : Set.of();
+
         for (int i = 0; i < blocks.size(); i++) {
             if (blocks.get(i) instanceof DestructibleBlock db) {
                 if (db.getGuaranteedDrop().orElse(null) == PowerUpType.REMOTE_DETONATOR) {
                     return;
                 }
-                destructibleIndices.add(i);
+                allDestructibles.add(i);
+                if (reachable.contains(db.getPosition())) {
+                    reachableDestructibles.add(i);
+                }
             }
         }
-        if (destructibleIndices.isEmpty()) {
+        List<Integer> candidates = reachableDestructibles.isEmpty() ? allDestructibles : reachableDestructibles;
+        if (candidates.isEmpty()) {
             return;
         }
 
-        int chosenIndex = destructibleIndices.get(random.nextInt(destructibleIndices.size()));
+        int chosenIndex = candidates.get(random.nextInt(candidates.size()));
         DestructibleBlock chosen = (DestructibleBlock) blocks.get(chosenIndex);
         blocks.set(chosenIndex, new DestructibleBlock(chosen.getPosition(), PowerUpType.REMOTE_DETONATOR));
     }
