@@ -528,12 +528,16 @@ public class Player extends Entity implements Damageable {
      * @param context kondisi game saat damage diterima
      * @return true jika damage berhasil diterapkan
      */
+    @Override
     public boolean takeDamage(Entity source, GameContext context) {
+        if (context != null) {
+            lastContext = context;
+        }
+
         if (!isActive() || !isAlive() || isInvulnerable()) {
             return false;
         }
 
-        lastContext = context;
         lives--;
 
         log.info("Player {} terkena damage dari {}; sisa nyawa {}",
