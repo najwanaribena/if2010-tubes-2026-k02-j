@@ -9,7 +9,6 @@ import org.slf4j.LoggerFactory;
 
 import nangorblast.model.bomb.BombType;
 import nangorblast.model.bomb.Explosion;
-import nangorblast.model.entity.Damageable;
 import nangorblast.model.entity.Entity;
 import nangorblast.model.entity.Position;
 import nangorblast.model.entity.Tickable;
@@ -171,11 +170,7 @@ public abstract class Enemy extends Entity implements Tickable {
      * @return true jika damage diterapkan
      */
     protected boolean damagePlayer(Player player, GameContext context) {
-        if (player instanceof Damageable target) {
-            return target.takeDamage(this, context);
-        }
-
-        return false;
+        return player.takeDamage(this, context);
     }
 
     /**
