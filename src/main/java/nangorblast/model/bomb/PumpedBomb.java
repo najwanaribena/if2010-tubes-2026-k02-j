@@ -52,7 +52,7 @@ public class PumpedBomb extends Bomb {
 
                 // Jarak ledakan bertambah 2 tile dari kemampuan Player.
                 // Math.min memastikan jarak ledakan tidak melebihi 7 tile.
-                Math.min(owner.getBlastRange() + EXTRA_BLAST_RANGE, MAX_BLAST_RANGE),
+                Math.min(requireOwner(owner).getBlastRange() + EXTRA_BLAST_RANGE, MAX_BLAST_RANGE),
 
                 fuseTicks,
                 explosionDurationTicks
