@@ -219,6 +219,10 @@ public class Player extends Entity implements Damageable {
 
         lastContext = context;
 
+        // Arah Player mengikuti input terakhir,
+        // meskipun pergerakannya tidak berhasil.
+        this.direction = dir;
+
         GameMap map = context.getCurrentMap();
         if (map == null) {
             return false;
@@ -297,8 +301,6 @@ public class Player extends Entity implements Damageable {
 
         // Jika seluruh pemeriksaan berhasil, pindahkan Player ke tile tujuan.
         setPosition(next);
-        // Memperbarui arah yang sedang dihadapi Player.
-        direction = dir;
         // Menandakan bahwa Player sudah melakukan pergerakan.
         hasMoved = true;
         // Menentukan tick paling awal untuk pergerakan berikutnya.
