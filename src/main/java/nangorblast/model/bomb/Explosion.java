@@ -313,12 +313,22 @@ public class Explosion extends Entity implements Tickable {
     }
 
     /**
-     * Mengembalikan daftar posisi tile yang terkena ledakan.
-     *
-     * List.copyOf menghasilkan salinan yang tidak dapat diubah dari luar,
-     * sehingga bagian lain program tidak bisa mengubah area ledakan secara langsung.
-     */
+    * Mengembalikan daftar posisi tile yang terkena ledakan.
+    *
+    * Sebelum ledakan menjalankan tick pertamanya, posisi pusat
+    * tetap dianggap terkena ledakan.
+    *
+    * Setelah area ledakan dihitung, method ini mengembalikan
+    * seluruh tile yang terkena ledakan.
+    */
     public List<Position> getAffectedTiles() {
+
+        // Sebelum perhitungan area ledakan, hanya tile pusat yang diketahui.
+        if (affectedTiles.isEmpty()) {
+            return List.of(getPosition());
+        }
+
+        // Mengembalikan salinan daftar agar tidak bisa diubah dari luar.
         return List.copyOf(affectedTiles);
     }
 
