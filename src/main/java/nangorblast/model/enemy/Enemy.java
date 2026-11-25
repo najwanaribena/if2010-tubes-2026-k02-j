@@ -160,7 +160,7 @@ public abstract class Enemy extends Entity implements Tickable {
     private void checkContact(GameContext context) {
         for (Player player : context.getPlayers()) {
             if (player.isActive() && player.isAlive() && player.getPosition().equals(getPosition())) {
-                damagePlayer(player);
+                damagePlayer(player, context);
             }
         }
     }
@@ -170,12 +170,11 @@ public abstract class Enemy extends Entity implements Tickable {
      *
      * @return true jika damage diterapkan
      */
-    protected boolean damagePlayer(Player player) {
+    protected boolean damagePlayer(Player player, GameContext context) {
         if (player instanceof Damageable target) {
-            return target.takeDamage(this);
+            return target.takeDamage(this, context);
         }
-        log.debug("Player {} belum mengimplementasikan Damageable, damage dari {} diabaikan",
-                player.getId(), getName());
+
         return false;
     }
 
@@ -188,7 +187,7 @@ public abstract class Enemy extends Entity implements Tickable {
     protected boolean tryStep(Position next, GameContext context) {
         for (Player player : context.getPlayers()) {
             if (player.isActive() && player.isAlive() && player.getPosition().equals(next)) {
-                damagePlayer(player);
+                damagePlayer(player, context);
                 return false;
             }
         }
