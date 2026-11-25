@@ -39,7 +39,7 @@ public class NormalBomb extends Bomb {
         super(
                 position,
                 owner,
-                owner.getBlastRange(),
+                requireOwner(owner).getBlastRange(),
                 fuseTicks,
                 explosionDurationTicks
         );
