@@ -1,7 +1,12 @@
+
 package nangorblast.model.bomb;
 
+import java.util.ArrayList;
 import java.util.List;
 
+import nangorblast.model.block.Block;
+import nangorblast.model.enemy.Enemy;
+import nangorblast.model.entity.Direction;
 import nangorblast.model.entity.Entity;
 import nangorblast.model.entity.Position;
 import nangorblast.model.entity.Tickable;
@@ -11,57 +16,328 @@ import nangorblast.model.player.Player;
 /**
  * F03 - Explosion.
  *
- * <p>Atribut sesuai F03.1 (duration disimpan dalam tick), ditambah {@code sourceType}:
- * jenis bomb asal ledakan, dibutuhkan untuk F03.2.10 (hanya Pumped Bomb menghancurkan
- * Reinforced Block) dan F05.3.1 (Pumped Bomb memberi 2 damage ke boss).
+ * Explosion merupakan objek yang muncul ketika sebuah bomb meledak.
  *
- * <p>TODO: penyebaran ke 4 arah, berhenti di block, damage ke player/enemy/block.
+ * Ledakan menyebar dari posisi bomb ke empat arah:
+ * atas, bawah, kiri, dan kanan.
+ *
+ * Ledakan dapat mengenai Player, Enemy, dan Bomb lain.
+ * Ledakan juga dapat menghancurkan block tertentu.
+ * Penyebaran ledakan berhenti ketika mengenai block yang
+ * menghalangi ledakan atau mencapai batas map.
+ *
+ * Tile tempat block berada tidak termasuk area yang terkena ledakan.
  */
 public class Explosion extends Entity implements Tickable {
 
+    /**
+     * Player yang memasang bomb penyebab ledakan.
+     * Digunakan untuk mengembalikan kapasitas bomb setelah ledakan selesai.
+     */
     private final Player owner;
+
+    /**
+     * Jenis bomb yang menghasilkan ledakan.
+     * Digunakan untuk menentukan efek ledakan terhadap block dan entity.
+     */
     private final BombType sourceType;
+
+    /**
+     * Jarak maksimal penyebaran ledakan dari posisi pusat bomb.
+     */
     private final int blastRange;
+
+    /**
+     * Sisa durasi ledakan dalam satuan tick.
+     * Nilai ini akan berkurang setiap kali method tick() dijalankan.
+     */
     private int remainingTicks;
 
-    public Explosion(Position center, Player owner, BombType sourceType, int blastRange, int durationTicks) {
+    /**
+     * Daftar posisi tile yang terkena ledakan.
+     * Daftar ini digunakan untuk menentukan entity mana yang terkena efek ledakan.
+     */
+    private final List<Position> affectedTiles = new ArrayList<>();
+
+    /**
+     * Penanda agar efek ledakan hanya diterapkan satu kali.
+     * Tanpa penanda ini, damage bisa diberikan berulang kali setiap tick.
+     */
+    private boolean effectsApplied;
+
+    /**
+     * Penanda agar kapasitas bomb milik Player hanya dikembalikan satu kali.
+     * Mencegah kapasitas bomb bertambah berkali-kali ketika ledakan selesai.
+     */
+    private boolean bombSlotReleased;
+
+    /**
+     * Membuat objek Explosion baru.
+     *
+     * @param center posisi pusat ledakan, yaitu posisi awal bomb
+     * @param owner Player pemilik bomb
+     * @param sourceType jenis bomb yang menghasilkan ledakan
+     * @param blastRange jarak maksimal penyebaran ledakan
+     * @param durationTicks lama ledakan berlangsung dalam tick
+     */
+    public Explosion(
+            Position center,
+            Player owner,
+            BombType sourceType,
+            int blastRange,
+            int durationTicks
+    ) {
+        // Mengirim posisi awal ledakan ke parent class Entity.
         super(center);
+
+        // Memastikan bomb memiliki pemilik dan jenis bomb yang valid.
+        if (owner == null || sourceType == null) {
+            throw new IllegalArgumentException("Owner dan source type tidak boleh null");
+        }
+
+        // Jarak dan durasi ledakan harus bernilai positif.
+        if (blastRange < 1 || durationTicks < 1) {
+            throw new IllegalArgumentException("Blast range dan durasi harus positif");
+        }
+
         this.owner = owner;
         this.sourceType = sourceType;
         this.blastRange = blastRange;
         this.remainingTicks = durationTicks;
+
+        // Pada awalnya efek ledakan belum diterapkan dan kapasitas belum dikembalikan.
+        this.effectsApplied = false;
+        this.bombSlotReleased = false;
     }
 
+    /**
+     * F03 - Memperbarui kondisi ledakan setiap tick.
+     *
+     * Efek ledakan, seperti memberikan damage, menghancurkan block,
+     * dan memicu chain reaction, hanya dijalankan satu kali pada awal ledakan.
+     *
+     * Setelah itu, durasi ledakan terus berkurang sampai habis.
+     * Ketika durasi habis, ledakan dinonaktifkan dan kapasitas bomb
+     * dikembalikan kepada Player pemiliknya.
+     */
     @Override
     public void tick(GameContext context) {
-        // TODO: terapkan efek ledakan
+
+        // Ledakan yang sudah tidak aktif tidak perlu diperbarui lagi.
+        if (!isActive()) {
+            return;
+        }
+
+        // Efek ledakan hanya dihitung dan diterapkan pada tick pertama.
+        if (!effectsApplied) {
+
+            // Menentukan seluruh tile yang terkena penyebaran ledakan.
+            calculateAffectedTiles(context);
+
+            // Memberikan efek ledakan kepada Player, Enemy, dan Bomb lain.
+            applyExplosionEffects(context);
+
+            // Menandai bahwa efek ledakan sudah diterapkan.
+            effectsApplied = true;
+        }
+
+        // Mengurangi sisa waktu ledakan sebanyak satu tick.
         remainingTicks--;
+
+        // Jika durasi sudah habis, ledakan tidak aktif lagi.
         if (remainingTicks <= 0) {
             setActive(false);
+
+            // Mengembalikan satu slot kapasitas bomb kepada pemiliknya.
+            // Pemeriksaan ini memastikan kapasitas hanya dikembalikan satu kali.
+            if (!bombSlotReleased) {
+                owner.releaseBomb();
+                bombSlotReleased = true;
+            }
         }
     }
 
     /**
-     * Seluruh tile yang terkena ledakan (pusat dan penyebaran ke empat arah, F03.2).
-     * Dipakai untuk render dan pengecekan damage.
+     * Menghitung seluruh tile yang terkena ledakan.
+     *
+     * Ledakan dimulai dari posisi pusat bomb, kemudian menyebar
+     * ke atas, bawah, kiri, dan kanan sesuai blastRange.
+     *
+     * Jika menemukan block, block tersebut menerima efek ledakan.
+     * Namun, tile tempat block berada tidak dimasukkan ke affectedTiles.
      */
-    public List<Position> getAffectedTiles() {
-        // TODO F03.2: hitung penyebaran sesuai blastRange dan block yang menghalangi
-        return List.of(getPosition());
+    private void calculateAffectedTiles(GameContext context) {
+
+        // Mengosongkan daftar sebelum menghitung area ledakan.
+        affectedTiles.clear();
+
+        // Mengambil posisi awal bomb sebagai pusat ledakan.
+        Position center = getPosition();
+
+        // Tile pusat selalu menjadi bagian dari area ledakan.
+        affectedTiles.add(center);
+
+        // Menentukan empat arah penyebaran ledakan.
+        Direction[] directions = {
+            Direction.UP,
+            Direction.DOWN,
+            Direction.LEFT,
+            Direction.RIGHT
+        };
+
+        // Menghitung penyebaran ledakan untuk setiap arah.
+        for (Direction direction : directions) {
+
+            // Ledakan bergerak satu tile demi satu tile sampai mencapai blastRange.
+            for (int distance = 1; distance <= blastRange; distance++) {
+
+                // Menentukan posisi tile yang sedang diperiksa.
+                Position target = center.move(direction, distance);
+
+                // Jika posisi berada di luar map, penyebaran pada arah ini dihentikan.
+                if (context.getCurrentMap() == null
+                        || !context.getCurrentMap().isInside(target)) {
+                    break;
+                }
+
+                // Memeriksa apakah terdapat block aktif pada tile tujuan.
+                Block blockingBlock = findBlockAt(context, target);
+
+                if (blockingBlock != null) {
+
+                    // Menyimpan kondisi block sebelum terkena ledakan.
+                    // Hal ini penting karena block bisa hancur setelah menerima ledakan.
+                    boolean stopsExplosion = blockingBlock.stopsExplosion();
+
+                    // Memberikan efek ledakan kepada block.
+                    blockingBlock.onExplosion(sourceType, context);
+
+                    // Jika block menghalangi ledakan, penyebaran pada arah ini berhenti.
+                    if (stopsExplosion) {
+                        break;
+                    }
+                }
+
+                // Jika tile tidak menghalangi ledakan, masukkan ke area ledakan.
+                affectedTiles.add(target);
+            }
+        }
     }
 
+    /**
+     * Menerapkan efek ledakan kepada entity yang berada di area ledakan.
+     *
+     * Efek yang diterapkan meliputi:
+     * 1. Memberikan damage kepada Player.
+     * 2. Memberikan damage kepada Enemy dan Boss.
+     * 3. Memicu ledakan Bomb lain melalui chain reaction.
+     */
+    private void applyExplosionEffects(GameContext context) {
+
+        // Memeriksa seluruh Player yang ada di dalam game.
+        for (Player player : context.getPlayers()) {
+
+            // Player yang tidak aktif atau sudah tidak memiliki nyawa dilewati.
+            if (!player.isActive() || !player.isAlive()) {
+                continue;
+            }
+
+            // Memeriksa apakah posisi Player termasuk area ledakan.
+            if (affectedTiles.contains(player.getPosition())) {
+
+                // Memberikan efek ledakan kepada Player.
+                // Context diteruskan agar perhitungan damage menggunakan kondisi game saat ini.
+                player.hitByExplosion(this, context);
+            }
+        }
+
+        // Memeriksa seluruh Enemy dan Boss yang ada di dalam game.
+        for (Enemy enemy : context.getEnemies()) {
+
+            // Enemy yang sudah tidak aktif tidak menerima efek ledakan.
+            if (!enemy.isActive()) {
+                continue;
+            }
+
+            // Memeriksa apakah posisi Enemy termasuk area ledakan.
+            if (affectedTiles.contains(enemy.getPosition())) {
+
+                // Memberikan damage kepada Enemy atau Boss.
+                enemy.hitByExplosion(this, context);
+            }
+        }
+
+        // Chain reaction:
+        // Bomb lain yang berada di area ledakan akan langsung dipicu.
+        // List.copyOf digunakan agar daftar bomb dapat diperiksa dengan aman
+        // meskipun ada bomb yang berubah status saat proses berlangsung.
+        for (Bomb bomb : List.copyOf(context.getBombs())) {
+
+            // Melewati bomb yang null atau sudah tidak aktif.
+            if (bomb == null || !bomb.isActive()) {
+                continue;
+            }
+
+            // Memeriksa apakah posisi bomb lain terkena ledakan.
+            if (affectedTiles.contains(bomb.getPosition())) {
+
+                // Memicu ledakan bomb tersebut tanpa menunggu fuse selesai.
+                bomb.detonate(context);
+            }
+        }
+    }
+
+    /**
+     * Mencari block aktif pada posisi tile tertentu.
+     *
+     * Method ini digunakan saat menghitung penyebaran ledakan
+     * untuk mengetahui apakah terdapat block yang menghalangi ledakan.
+     *
+     * @param context kondisi game yang sedang berjalan
+     * @param position posisi tile yang ingin diperiksa
+     * @return block aktif yang ditemukan, atau null jika tidak ada
+     */
+    private Block findBlockAt(GameContext context, Position position) {
+
+        // Memeriksa seluruh block yang terdaftar di dalam game.
+        for (Block block : context.getBlocks()) {
+
+            // Block harus masih aktif dan berada di posisi yang dicari.
+            if (block.isActive() && block.getPosition().equals(position)) {
+                return block;
+            }
+        }
+
+        // Mengembalikan null jika tidak ditemukan block pada posisi tersebut.
+        return null;
+    }
+
+    /**
+     * Mengembalikan daftar posisi tile yang terkena ledakan.
+     *
+     * List.copyOf menghasilkan salinan yang tidak dapat diubah dari luar,
+     * sehingga bagian lain program tidak bisa mengubah area ledakan secara langsung.
+     */
+    public List<Position> getAffectedTiles() {
+        return List.copyOf(affectedTiles);
+    }
+
+    /** Mengembalikan Player pemilik bomb yang menghasilkan ledakan. */
     public Player getOwner() {
         return owner;
     }
 
+    /** Mengembalikan jenis bomb yang menghasilkan ledakan. */
     public BombType getSourceType() {
         return sourceType;
     }
 
+    /** Mengembalikan jarak maksimal penyebaran ledakan. */
     public int getBlastRange() {
         return blastRange;
     }
 
+    /** Mengembalikan sisa durasi ledakan dalam satuan tick. */
     public int getRemainingTicks() {
         return remainingTicks;
     }
