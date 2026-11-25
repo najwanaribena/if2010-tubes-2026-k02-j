@@ -35,7 +35,7 @@ public class RemoteBomb extends Bomb {
                 owner,
 
                 // Jarak ledakan mengikuti kemampuan Player pemiliknya.
-                owner.getBlastRange(),
+                requireOwner(owner).getBlastRange(),
 
                 // Nilai -1 menandakan bomb tidak memiliki fuse otomatis.
                 -1,
