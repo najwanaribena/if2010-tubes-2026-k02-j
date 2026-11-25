@@ -38,7 +38,6 @@ import nangorblast.model.powerup.PowerUp;
  * dipanggil oleh game loop sambil memegang write lock GameContext. Signature-nya jangan diubah
  * tanpa koordinasi; isi badannya bebas.
  *
- * <p>TODO: nyawa, respawn, invulnerable 1,5 detik.
  */
 public class Player extends Entity implements Damageable {
 
@@ -72,14 +71,11 @@ public class Player extends Entity implements Damageable {
      */
     private static final int TICKS_PER_SECOND = 10;
 
-    /**
-     * Lama perlindungan Player setelah respawn.
-     * Nilainya 1,5 miliar nanodetik atau setara dengan 1,5 detik.
-     */
-    private static final long INVULNERABILITY_DURATION = 1_500_000_000L;
+    /** Lama perlindungan Player setelah respawn (F01.2.4): 1,5 detik. */
+    private static final double INVULNERABILITY_SECONDS = 1.5;
 
-    /** Lama ledakan tetap aktif, yaitu 5 tick atau 0,5 detik. */
-    private static final int EXPLOSION_DURATION_TICKS = 5;
+    /** Lama Explosion tetap aktif (F03.2.1): 0,5 detik. */
+    private static final double EXPLOSION_SECONDS = 0.5;
 
     // ---- Atribut Player ----
     /** Identitas Player untuk membedakan Player 1 dan Player 2. */
@@ -228,13 +224,12 @@ public class Player extends Entity implements Damageable {
             return false;
         }
         
-        // TODO F01.2.1: cek tile tujuan (block, enemy, bomb aktif, batas map) dan kecepatan player 
         // Mengambil tick permainan saat ini untuk mengatur waktu pergerakan.
         long currentTick = context.getTickCount();
 
         // Menghitung jarak waktu minimum antargerakan berdasarkan kecepatan.
-        // Contoh: speed 1.0 berarti bergerak setiap 10 tick (1 detik).
-        //         speed 2.0 berarti bergerak setiap 5 tick (0,5 detik).
+        // Contoh (10 tick/detik): speed 1.0 berarti bergerak setiap 10 tick (1 detik).
+        //                         speed 2.0 berarti bergerak setiap 5 tick (0,5 detik).
         int movementInterval = Math.max(
                 1,
                 (int) Math.ceil(TICKS_PER_SECOND / speed)
@@ -334,7 +329,6 @@ public class Player extends Entity implements Damageable {
      * @return true jika bomb berhasil dipasang
      */
     public boolean placeBomb(GameContext context) {
-        // TODO F02.3.1: cek kapasitas dan tile, buat bomb, tambahkan ke context.getBombs()
         if (context == null || !isActive() || !isAlive()) {
             return false;
         }
@@ -388,17 +382,22 @@ public class Player extends Entity implements Damageable {
                 PumpedBomb.FUSE_SECONDS * TICKS_PER_SECOND
         );
 
+        int explosionTicks = Math.max(
+                1,
+                (int) Math.ceil(EXPLOSION_SECONDS * TICKS_PER_SECOND)
+        );
+
         // Membuat objek bomb sesuai jenis yang dipilih Player.
         // Semua bomb ditempatkan pada posisi Player saat ini.
         Bomb bomb = switch (selectedBombType) {
             case NORMAL -> new NormalBomb(
-                    here, this, normalFuseTicks, EXPLOSION_DURATION_TICKS
+                    here, this, normalFuseTicks, explosionTicks
             );
             case PUMPED -> new PumpedBomb(
-                    here, this, pumpedFuseTicks, EXPLOSION_DURATION_TICKS
+                    here, this, pumpedFuseTicks, explosionTicks
             );
             case REMOTE -> new RemoteBomb(
-                    here, this, EXPLOSION_DURATION_TICKS
+                    here, this, explosionTicks
             );
         };
 
@@ -425,8 +424,6 @@ public class Player extends Entity implements Damageable {
      * Pergantian jenis bomb tidak memengaruhi bomb yang sudah terpasang.
      */
     public void switchBombType() {
-        // TODO F02.3.2: Normal -> Pumped (-> Remote jika remoteUnlocked) -> Normal
-        
         if (selectedBombType == BombType.NORMAL) {
             selectedBombType = BombType.PUMPED;
         } else if (selectedBombType == BombType.PUMPED) {
@@ -451,8 +448,6 @@ public class Player extends Entity implements Damageable {
      * @return true jika setidaknya satu Remote Bomb berhasil diledakkan
      */
     public boolean detonate(GameContext context) {
-        // TODO F02.3.3: picu semua Remote Bomb milik player ini 
-        
         if (context == null || !isActive() || !isAlive()) {
             return false;
         }
@@ -562,10 +557,7 @@ public class Player extends Entity implements Damageable {
         invulnerable = true;
 
         // Mengubah durasi perlindungan 1,5 detik menjadi jumlah tick.
-        int invulnerabilityTicks = (int) Math.ceil(
-                (INVULNERABILITY_DURATION / 1_000_000_000.0)
-                        * TICKS_PER_SECOND
-        );
+        int invulnerabilityTicks = (int) Math.ceil(INVULNERABILITY_SECONDS * TICKS_PER_SECOND);
 
         // Menentukan kapan perlindungan akan berakhir.
         long currentTick = context == null ? 0L : context.getTickCount();
@@ -594,6 +586,9 @@ public class Player extends Entity implements Damageable {
      * @return true jika Player menerima damage
      */
     public boolean hitByExplosion(Explosion explosion, GameContext context) {
+        // Ledakan yang sudah selesai tidak akan dicek lagi, jadi tidak perlu disimpan.
+        explosionsTaken.removeIf(taken -> !taken.isActive());
+
         if (explosion == null || explosionsTaken.contains(explosion)) {
             return false;
         }
