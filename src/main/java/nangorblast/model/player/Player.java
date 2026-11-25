@@ -1,13 +1,28 @@
 package nangorblast.model.player;
 
+import java.util.ArrayDeque;
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Queue;
+import java.util.Set;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import nangorblast.model.bomb.Bomb;
 import nangorblast.model.bomb.BombType;
+import nangorblast.model.bomb.Explosion;
+import nangorblast.model.bomb.NormalBomb;
+import nangorblast.model.bomb.PumpedBomb;
+import nangorblast.model.bomb.RemoteBomb;
+import nangorblast.model.entity.Damageable;
 import nangorblast.model.entity.Direction;
 import nangorblast.model.entity.Entity;
 import nangorblast.model.entity.Position;
 import nangorblast.model.game.GameContext;
+import nangorblast.model.map.GameMap;
+import nangorblast.model.powerup.PowerUp;
 
 /**
  * F01 - Player.
@@ -23,46 +38,140 @@ import nangorblast.model.game.GameContext;
  * dipanggil oleh game loop sambil memegang write lock GameContext. Signature-nya jangan diubah
  * tanpa koordinasi; isi badannya bebas.
  *
- * <p>TODO: nyawa, respawn, invulnerable 1,5 detik.
  */
-public class Player extends Entity {
+public class Player extends Entity implements Damageable {
 
     private static final Logger log = LoggerFactory.getLogger(Player.class);
 
+     // ---- Konfigurasi awal dan batas maksimum atribut Player ----
+
+    /** Jumlah nyawa yang dimiliki Player saat pertama kali bermain. */
     public static final int INITIAL_LIVES = 3;
+    /** Jumlah nyawa maksimum yang dapat dimiliki Player. */
     public static final int MAX_LIVES = 5;
+    /** Jumlah bomb yang dapat dipasang secara bersamaan saat awal permainan. */
     public static final int INITIAL_BOMB_CAPACITY = 1;
+    /** Batas maksimum jumlah bomb yang dapat dipasang secara bersamaan. */
     public static final int MAX_BOMB_CAPACITY = 3;
+    /** Jarak ledakan bomb saat awal permainan, dihitung dalam tile. */
     public static final int INITIAL_BLAST_RANGE = 1;
+    /** Batas maksimum jarak ledakan bomb, dihitung dalam tile. */
     public static final int MAX_BLAST_RANGE = 5;
+    /** Kecepatan awal Player, yaitu satu tile per satuan waktu gerak. */
     public static final double INITIAL_SPEED = 1.0;
+    
     /** F06.2 Speed Up: +50% per Power-Up, maksimum +100% dari kecepatan awal. */
     public static final double MAX_SPEED = 2.0;
 
+    // ---- Konfigurasi waktu ----
+    /**
+     * Jumlah tick dalam satu detik.
+     * Dengan tick.ms=100, game menjalankan 10 tick setiap detik.
+     * Nilai ini digunakan untuk mengubah durasi dalam detik menjadi tick.
+     */
+    private static final int TICKS_PER_SECOND = 10;
+
+    /** Lama perlindungan Player setelah respawn (F01.2.4): 1,5 detik. */
+    private static final double INVULNERABILITY_SECONDS = 1.5;
+
+    /** Lama Explosion tetap aktif (F03.2.1): 0,5 detik. */
+    private static final double EXPLOSION_SECONDS = 0.5;
+
+    // ---- Atribut Player ----
+    /** Identitas Player untuk membedakan Player 1 dan Player 2. */
     private final int id;
+    /** Arah terakhir yang dihadapi Player. */
     private Direction direction;
+    /** Jumlah nyawa Player yang masih tersisa. */
     private int lives;
+    /**
+     * Jumlah maksimum bomb yang boleh dimiliki secara bersamaan.
+     * Nilai ini dapat bertambah setelah mengambil Bomb Up.
+     */
     private int bombCapacity;
+    /**
+     * Jumlah bomb milik Player yang masih aktif.
+     * Nilai bertambah saat memasang bomb dan berkurang setelah
+     * durasi ledakan bomb selesai.
+     */
     private int activeBombs;
+    /** Jarak maksimum ledakan bomb milik Player. */
     private int blastRange;
+    /** Kecepatan pergerakan Player. */
     private double speed;
+    /** Menandakan apakah Player sedang mendapatkan perlindungan damage. */
     private boolean invulnerable;
+
+    /**
+     * Tick ketika perlindungan damage Player berakhir.
+     * Digunakan agar durasi invulnerability dapat dihitung berdasarkan
+     * waktu permainan, bukan berdasarkan jumlah pemanggilan method.
+     */    
+    private long invulnerableUntilTick;
+
+    /**
+     * Tick paling awal ketika Player boleh bergerak kembali.
+     * Digunakan untuk mengatur jarak waktu antargerakan sesuai speed.
+     */
+    private long nextMoveTick;
+    /** Menandakan apakah Player sudah pernah bergerak sejak permainan dimulai atau respawn. */
+    private boolean hasMoved;
+    /** Menandakan apakah Player sudah mendapatkan Remote Detonator. */
     private boolean remoteUnlocked;
-    /** F02.3 - jenis bomb untuk pemasangan berikutnya; default NORMAL. */
+    
+    /**
+     * Jenis bomb yang akan dipasang berikutnya.
+     * Player dapat menggantinya melalui switchBombType().
+     */
     private BombType selectedBombType;
 
+    /**
+     * Menyimpan kondisi game terakhir yang diterima Player.
+     * Digunakan untuk mendapatkan informasi game saat menerima damage
+     * melalui method yang tidak menerima GameContext secara langsung.
+     */
+    private GameContext lastContext;
+
+    /**
+     * Menyimpan identitas Explosion yang sudah pernah memberikan damage
+     * kepada Player. Tujuannya agar satu ledakan tidak memberikan damage
+     * berulang kali kepada Player yang sama.
+     *
+     * IdentityHashMap digunakan agar setiap objek Explosion dibedakan
+     * berdasarkan identitas objeknya, bukan berdasarkan isi atributnya.
+     */
+    private final Set<Explosion> explosionsTaken =
+            Collections.newSetFromMap(new IdentityHashMap<>());
+
+    /**
+     * Membuat Player baru dengan identitas dan posisi awal tertentu.
+     *
+     * @param id identitas Player
+     * @param spawnPosition posisi awal Player pada map
+     */
     public Player(int id, Position spawnPosition) {
         super(spawnPosition);
         this.id = id;
         resetStats();
     }
 
+    /**
+     * Mengatur ulang Player ketika permainan dimulai ulang.
+     * Posisi dan status aktif diatur kembali oleh reset() milik Entity,
+     * sedangkan atribut khusus Player dikembalikan melalui resetStats().
+     */
     @Override
     public void reset() {
         super.reset();
         resetStats();
     }
-
+    
+    /**
+     * Mengembalikan seluruh atribut Player ke kondisi awal permainan.
+     *
+     * Method ini dipisahkan agar pengaturan atribut awal tidak perlu
+     * ditulis berulang kali. Dipanggil saat Player dibuat dan saat restart.
+     */    
     private void resetStats() {
         direction = Direction.DOWN;
         lives = INITIAL_LIVES;
@@ -71,94 +180,614 @@ public class Player extends Entity {
         blastRange = INITIAL_BLAST_RANGE;
         speed = INITIAL_SPEED;
         invulnerable = false;
+        invulnerableUntilTick = 0L;
+        nextMoveTick = 0L;
+        hasMoved = false;
         remoteUnlocked = false;
         selectedBombType = BombType.NORMAL;
+        lastContext = null;
+        explosionsTaken.clear();
     }
 
     // ---- aksi player (dipanggil dari Command) ----
 
     /**
-     * F01.2.1 - Bergerak satu tile ke arah {@code dir}.
+     * F01.2.1 - Menggerakkan Player satu tile ke arah tertentu.
      *
-     * @return true jika player berpindah tile, false jika terhalang
+     * Sebelum bergerak, method ini memeriksa apakah:
+     * - Player masih aktif dan memiliki nyawa.
+     * - Waktu untuk bergerak kembali sudah terpenuhi.
+     * - Tile tujuan berada di dalam map dan dapat dilewati.
+     * - Tile tujuan tidak ditempati block, bomb aktif, atau Enemy.
+     * - Tile tujuan tidak ditempati Player lain.
+     *
+     * Jika seluruh pemeriksaan berhasil, posisi Player diperbarui.
+     * Jika terdapat Power-Up pada tile tujuan, Power-Up langsung diambil.
+     *
+     * @param dir arah pergerakan Player
+     * @param context kondisi game saat ini
+     * @return true jika Player berhasil berpindah tile
      */
     public boolean move(Direction dir, GameContext context) {
+        if (dir == null || context == null || !isActive() || !isAlive()) {
+            return false;
+        }
+
+        lastContext = context;
+
+        // Arah Player mengikuti input terakhir,
+        // meskipun pergerakannya tidak berhasil.
         this.direction = dir;
-        // TODO F01.2.1: cek tile tujuan (block, enemy, bomb aktif, batas map) dan kecepatan player
-        log.debug("Player {} move {} (belum diimplementasikan)", id, dir);
-        return false;
+
+        GameMap map = context.getCurrentMap();
+        if (map == null) {
+            return false;
+        }
+        
+        // Mengambil tick permainan saat ini untuk mengatur waktu pergerakan.
+        long currentTick = context.getTickCount();
+
+        // Menghitung jarak waktu minimum antargerakan berdasarkan kecepatan.
+        // Contoh (10 tick/detik): speed 1.0 berarti bergerak setiap 10 tick (1 detik).
+        //                         speed 2.0 berarti bergerak setiap 5 tick (0,5 detik).
+        int movementInterval = Math.max(
+                1,
+                (int) Math.ceil(TICKS_PER_SECOND / speed)
+        );
+        
+        // Jika belum waktunya bergerak kembali, Player tetap di posisi sekarang.
+        if (hasMoved && currentTick < nextMoveTick) {
+            return false;
+        }
+        
+        // Menghitung posisi satu tile di depan sesuai arah gerakan.
+        Position next = getPosition().move(dir);
+
+        // Memastikan posisi tujuan tidak melewati batas map.
+        if (!map.isInside(next)) {
+            return false;
+        }
+
+        // Memastikan tile tujuan dapat dilewati, termasuk aturan Gate
+        // dan tile khusus yang diatur oleh GameMap.
+        if (!map.isTraversableWithBomb(next)) {
+            return false;
+        }
+
+        // Memeriksa apakah terdapat block aktif yang menghalangi jalan.
+        boolean blockedByBlock = context.getBlocks().stream()
+                .anyMatch(block -> block.isActive()
+                        && block.blocksMovement()
+                        && block.getPosition().equals(next));
+
+        if (blockedByBlock) {
+            return false;
+        }
+
+        // Player tidak dapat memasuki tile yang masih ditempati bomb aktif.
+        boolean blockedByBomb = context.getBombs().stream()
+                .anyMatch(bomb -> bomb.isActive()
+                        && bomb.getPosition().equals(next));
+
+        if (blockedByBomb) {
+            return false;
+        }
+
+        // Enemy aktif dianggap sebagai penghalang pergerakan Player.
+        boolean blockedByEnemy = context.getEnemies().stream()
+                .anyMatch(enemy -> enemy.isActive()
+                        && enemy.getPosition().equals(next));
+
+        if (blockedByEnemy) {
+            return false;
+        }
+
+        // Mencegah dua Player berada pada tile yang sama.
+        // Pemeriksaan player != this memastikan Player tidak memeriksa dirinya sendiri.
+        boolean blockedByPlayer = context.getPlayers().stream()
+                .anyMatch(player -> player != this
+                        && player.isActive()
+                        && player.isAlive()
+                        && player.getPosition().equals(next));
+
+        if (blockedByPlayer) {
+            return false;
+        }
+
+        // Jika seluruh pemeriksaan berhasil, pindahkan Player ke tile tujuan.
+        setPosition(next);
+        // Menandakan bahwa Player sudah melakukan pergerakan.
+        hasMoved = true;
+        // Menentukan tick paling awal untuk pergerakan berikutnya.
+        nextMoveTick = currentTick + movementInterval;
+
+        // Memeriksa apakah terdapat Power-Up pada posisi baru Player.
+        // Jika ada, Power-Up langsung dikumpulkan dan efeknya diterapkan.
+        PowerUp collected = PowerUp.collectIfPresent(this, context.getPowerUps());
+
+        if (collected != null) {
+            log.info("Player {} mengambil Power-Up {}", id, collected.getType());
+        }
+
+        log.debug("Player {} move {} to {}", id, dir, getPosition());
+        return true;
     }
 
     /**
-     * F02.3.1 - Memasang bomb jenis {@link #getSelectedBombType()} di tile player.
+     * F02.3.1 - Memasang bomb pada posisi Player saat ini.
      *
+     * Bomb yang dibuat bergantung pada jenis bomb yang sedang dipilih:
+     * - NORMAL: bomb biasa dengan waktu fuse normal.
+     * - PUMPED: bomb dengan waktu fuse dan daya ledakan khusus.
+     * - REMOTE: bomb yang dapat diledakkan melalui perintah detonate().
+     *
+     * Sebelum memasang bomb, method ini memastikan Player masih hidup,
+     * kapasitas bomb tersedia, jenis bomb dapat digunakan, dan tile
+     * tempat pemasangan tidak ditempati block atau bomb aktif.
+     *
+     * @param context kondisi game saat ini
      * @return true jika bomb berhasil dipasang
      */
     public boolean placeBomb(GameContext context) {
-        // TODO F02.3.1: cek kapasitas dan tile, buat bomb, tambahkan ke context.getBombs()
-        log.debug("Player {} placeBomb {} (belum diimplementasikan)", id, selectedBombType);
-        return false;
-    }
+        if (context == null || !isActive() || !isAlive()) {
+            return false;
+        }
 
-    /** F02.3.2 - Mengganti jenis bomb untuk pemasangan berikutnya. */
-    public void switchBombType() {
-        // TODO F02.3.2: Normal -> Pumped (-> Remote jika remoteUnlocked) -> Normal
-        log.debug("Player {} switchBombType (belum diimplementasikan)", id);
+        lastContext = context;
+
+        // Memastikan jumlah bomb aktif belum mencapai kapasitas maksimum.
+        if (activeBombs >= bombCapacity) {
+            log.debug("Player {} gagal memasang bomb: kapasitas penuh", id);
+            return false;
+        }
+
+        // Remote Bomb hanya dapat digunakan jika Player sudah mendapatkan
+        // Power-Up Remote Detonator.
+        if (selectedBombType == BombType.REMOTE && !remoteUnlocked) {
+            log.debug("Player {} belum membuka Remote Bomb", id);
+            return false;
+        }
+
+        Position here = getPosition();
+        GameMap map = context.getCurrentMap();
+
+        // Memastikan map tersedia dan posisi Player berada di dalam map.
+        if (map == null || !map.isInside(here)) {
+            return false;
+        }
+
+        // Memeriksa apakah posisi Player ditempati block aktif.
+        boolean occupiedByBlock = context.getBlocks().stream()
+                .anyMatch(block -> block.isActive()
+                        && block.blocksMovement()
+                        && block.getPosition().equals(here));
+
+        // Memeriksa apakah sudah ada bomb aktif pada posisi yang sama.
+        boolean occupiedByBomb = context.getBombs().stream()
+                .anyMatch(bomb -> bomb.isActive()
+                        && bomb.getPosition().equals(here));
+
+        if (!map.isTraversableWithBomb(here) || occupiedByBlock || occupiedByBomb) {
+            log.debug("Player {} gagal memasang bomb: tile {} tidak dapat ditempati", id, here);
+            return false;
+        }
+
+        // Mengubah waktu fuse dari detik menjadi tick.
+        // Fuse adalah waktu tunggu sebelum bomb meledak secara otomatis.
+        int normalFuseTicks = (int) Math.ceil(
+                NormalBomb.FUSE_SECONDS * TICKS_PER_SECOND
+        );
+
+        int pumpedFuseTicks = (int) Math.ceil(
+                PumpedBomb.FUSE_SECONDS * TICKS_PER_SECOND
+        );
+
+        int explosionTicks = Math.max(
+                1,
+                (int) Math.ceil(EXPLOSION_SECONDS * TICKS_PER_SECOND)
+        );
+
+        // Membuat objek bomb sesuai jenis yang dipilih Player.
+        // Semua bomb ditempatkan pada posisi Player saat ini.
+        Bomb bomb = switch (selectedBombType) {
+            case NORMAL -> new NormalBomb(
+                    here, this, normalFuseTicks, explosionTicks
+            );
+            case PUMPED -> new PumpedBomb(
+                    here, this, pumpedFuseTicks, explosionTicks
+            );
+            case REMOTE -> new RemoteBomb(
+                    here, this, explosionTicks
+            );
+        };
+
+        // Mendaftarkan bomb ke GameContext agar dapat diproses oleh game loop.
+        context.getBombs().add(bomb);
+        // Menambah jumlah bomb aktif milik Player sehingga kapasitasnya terpakai.
+        activeBombs++;
+
+        log.info("Player {} memasang {} di {} ({}/{})",
+                id, selectedBombType, here, activeBombs, bombCapacity);
+
+        return true;
     }
 
     /**
-     * F02.3.3 - Meledakkan semua Remote Bomb aktif milik player.
+     * F02.3.2 - Mengganti jenis bomb yang akan dipasang berikutnya.
      *
-     * @return true jika ada Remote Bomb yang diledakkan
+     * Urutan pergantian:
+     * NORMAL -> PUMPED -> REMOTE -> NORMAL.
+     *
+     * Jika Player belum memiliki Remote Detonator, urutannya menjadi:
+     * NORMAL -> PUMPED -> NORMAL.
+     *
+     * Pergantian jenis bomb tidak memengaruhi bomb yang sudah terpasang.
      */
-    public boolean detonate(GameContext context) {
-        // TODO F02.3.3: picu semua Remote Bomb milik player ini
-        log.debug("Player {} detonate (belum diimplementasikan)", id);
-        return false;
+    public void switchBombType() {
+        if (selectedBombType == BombType.NORMAL) {
+            selectedBombType = BombType.PUMPED;
+        } else if (selectedBombType == BombType.PUMPED) {
+            selectedBombType = remoteUnlocked
+                    ? BombType.REMOTE
+                    : BombType.NORMAL;
+        } else {
+            selectedBombType = BombType.NORMAL;
+        }
+
+        log.info("Player {} memilih {} untuk bomb berikutnya", id, selectedBombType);
     }
 
-    // ---- getters ----
+    /**
+     * F02.3.3 - Meledakkan seluruh Remote Bomb aktif milik Player.
+     *
+     * Method ini mencari semua bomb yang masih aktif, dimiliki oleh Player
+     * yang memanggil method ini, dan memiliki jenis REMOTE.
+     * Setiap bomb yang memenuhi kondisi tersebut akan diperintahkan meledak.
+     *
+     * @param context kondisi game saat ini
+     * @return true jika setidaknya satu Remote Bomb berhasil diledakkan
+     */
+    public boolean detonate(GameContext context) {
+        if (context == null || !isActive() || !isAlive()) {
+            return false;
+        }
 
+        lastContext = context;
+        boolean detonated = false;
+
+        // Membuat salinan daftar bomb agar aman ketika proses detonasi
+        // menambahkan Explosion ke daftar objek dalam GameContext.
+        for (Bomb bomb : List.copyOf(context.getBombs())) {
+            if (bomb.isActive()
+                    && bomb.getOwner() == this
+                    && bomb.getType() == BombType.REMOTE) {
+                detonated |= bomb.detonate(context);
+            }
+        }
+
+        if (!detonated) {
+            log.debug("Player {} tidak memiliki Remote Bomb aktif", id);
+        }
+
+        return detonated;
+    }
+
+    /**
+     * Mengembalikan satu slot kapasitas bomb kepada Player.
+     *
+     * Method ini dipanggil oleh Explosion setelah durasi ledakan selesai.
+     * Dengan begitu, Player tidak dapat memasang bomb baru selama bomb
+     * sebelumnya masih dalam proses meledak.
+     */
+    public void releaseBomb() {
+        if (activeBombs > 0) {
+            activeBombs--;
+        }
+    }
+
+    // ---- Damage, nyawa, dan respawn ----
+
+    /**
+     * Menerima damage dari sumber tertentu.
+     *
+     * Method ini merupakan implementasi dari Damageable.
+     * Jika sumber damage adalah Explosion, digunakan hitByExplosion()
+     * agar ledakan yang sama tidak memberikan damage berulang.
+     *
+     * Untuk sumber damage lain, GameContext terakhir digunakan sebagai
+     * referensi kondisi permainan.
+     *
+     * @param source objek yang menyebabkan Player menerima damage
+     * @return true jika Player berhasil menerima damage
+     */
+    @Override
+    public boolean takeDamage(Entity source) {
+        // Jika sumber damage adalah Explosion, gunakan mekanisme deduplikasi.
+        if (source instanceof Explosion explosion) {
+            return hitByExplosion(explosion, lastContext);
+        }
+
+        return takeDamage(source, lastContext);
+    }
+
+    /**
+     * Versi penerimaan damage yang menerima GameContext secara langsung.
+     *
+     * Method ini mengurangi nyawa Player jika Player tidak sedang
+     * invulnerable. Jika masih memiliki nyawa, Player dipindahkan
+     * kembali ke spawn atau tile kosong terdekat.
+     *
+     * Efek Power-Up tidak dihapus ketika respawn.
+     *
+     * @param source sumber damage
+     * @param context kondisi game saat damage diterima
+     * @return true jika damage berhasil diterapkan
+     */
+    public boolean takeDamage(Entity source, GameContext context) {
+        if (context != null) {
+            lastContext = context;
+        }
+
+        if (!isActive() || !isAlive() || isInvulnerable()) {
+            return false;
+        }
+
+        lives--;
+
+        log.info("Player {} terkena damage dari {}; sisa nyawa {}",
+                id,
+                source == null ? "hazard" : source.getClass().getSimpleName(),
+                lives);
+
+        // Jika nyawa habis, Player dinonaktifkan dan tidak dapat melanjutkan permainan.
+        if (lives <= 0) {
+            setActive(false);
+            invulnerable = false;
+            invulnerableUntilTick = 0L;
+
+            log.info("Player {} kehabisan nyawa", id);
+            return true;
+        }
+
+        // Respawn hanya memindahkan posisi, bukan mengembalikan seluruh atribut.
+        // Dengan demikian, Power-Up yang sudah dikumpulkan tetap berlaku.
+        setPosition(findRespawnPosition(context));
+
+        // Memberikan perlindungan agar Player tidak langsung terkena damage lagi.
+        invulnerable = true;
+
+        // Mengubah durasi perlindungan 1,5 detik menjadi jumlah tick.
+        int invulnerabilityTicks = (int) Math.ceil(INVULNERABILITY_SECONDS * TICKS_PER_SECOND);
+
+        // Menentukan kapan perlindungan akan berakhir.
+        long currentTick = context == null ? 0L : context.getTickCount();
+        invulnerableUntilTick = currentTick + invulnerabilityTicks;
+
+        // Mengatur ulang jadwal pergerakan agar Player dapat bergerak
+        // kembali setelah respawn tanpa harus menunggu interval sebelumnya.
+        hasMoved = false;
+        nextMoveTick = currentTick;
+
+        log.info("Player {} respawn di {} dengan invulnerability 1,5 detik",
+                id, getPosition());
+
+        return true;
+    }
+
+    /**
+     * Menangani damage yang berasal dari Explosion.
+     *
+     * Sebelum memberikan damage, method ini memeriksa apakah Explosion
+     * tersebut sudah pernah memberikan damage kepada Player.
+     * Identitas Explosion disimpan agar satu ledakan hanya dihitung sekali.
+     *
+     * @param explosion objek ledakan yang mengenai Player
+     * @param context kondisi game saat ledakan terjadi
+     * @return true jika Player menerima damage
+     */
+    public boolean hitByExplosion(Explosion explosion, GameContext context) {
+        // Ledakan yang sudah selesai tidak akan dicek lagi, jadi tidak perlu disimpan.
+        explosionsTaken.removeIf(taken -> !taken.isActive());
+
+        if (explosion == null || explosionsTaken.contains(explosion)) {
+            return false;
+        }
+
+        // Mencatat Explosion sebelum memproses damage agar tidak dihitung ulang.
+        explosionsTaken.add(explosion);
+
+        return takeDamage((Entity) explosion, context);
+    }
+
+    /**
+     * Memeriksa apakah Player masih memiliki perlindungan dari damage.
+     *
+     * Perlindungan akan berakhir ketika tick permainan mencapai
+     * invulnerableUntilTick.
+     *
+     * @return true jika Player masih kebal terhadap damage
+     */
+    public boolean isInvulnerable() {
+        if (!invulnerable) {
+            return false;
+        }
+
+        // Mengambil waktu permainan terakhir yang diketahui Player.
+        long currentTick = lastContext == null
+                ? 0L
+                : lastContext.getTickCount();
+
+        // Jika waktu perlindungan sudah habis, status invulnerable dimatikan.
+        if (currentTick >= invulnerableUntilTick) {
+            invulnerable = false;
+        }
+
+        return invulnerable;
+    }
+
+    /**
+     * Mencari posisi respawn yang dapat ditempati Player.
+     *
+     * Pencarian dimulai dari spawn menggunakan algoritma BFS
+     * (Breadth-First Search), yaitu memeriksa posisi terdekat terlebih dahulu.
+     *
+     * Setiap posisi diperiksa apakah:
+     * - Berada di dalam map.
+     * - Dapat dilewati.
+     * - Tidak ditempati block aktif.
+     * - Tidak ditempati bomb aktif.
+     * - Tidak ditempati Enemy aktif.
+     * - Tidak ditempati Player lain.
+     *
+     * Jika spawn terhalang, BFS akan mencari tile kosong terdekat.
+     *
+     * @param context kondisi game saat respawn
+     * @return posisi yang dapat digunakan untuk respawn
+     */
+    private Position findRespawnPosition(GameContext context) {
+        Position spawn = getSpawnPosition();
+
+        // Jika informasi map tidak tersedia, gunakan posisi spawn awal.
+        if (context == null || context.getCurrentMap() == null) {
+            return spawn;
+        }
+
+        GameMap map = context.getCurrentMap();
+        // Queue menyimpan posisi yang akan diperiksa.
+        Queue<Position> queue = new ArrayDeque<>();
+        // Set visited menyimpan posisi yang sudah diperiksa
+        // agar posisi yang sama tidak diproses berulang kali.
+        Set<Position> visited = new java.util.HashSet<>();
+
+        // Pencarian dimulai dari posisi spawn.
+        queue.add(spawn);
+        visited.add(spawn);
+
+        // Selama masih ada posisi yang perlu diperiksa.
+        while (!queue.isEmpty()) {
+            Position candidate = queue.remove();
+
+            // Jika posisi saat ini kosong dan dapat ditempati,
+            // posisi tersebut digunakan sebagai tempat respawn.
+            if (isRespawnTileAvailable(candidate, map, context)) {
+                return candidate;
+            }
+
+            // Memasukkan tile di sekitar posisi saat ini ke antrean.
+            // BFS akan memeriksa tile yang jaraknya lebih dekat terlebih dahulu.
+            for (Direction dir : Direction.values()) {
+                Position next = candidate.move(dir);
+
+                // Hanya memasukkan posisi yang berada di dalam map
+                // dan belum pernah diperiksa.
+                if (map.isInside(next) && visited.add(next)) {
+                    queue.add(next);
+                }
+            }
+        }
+
+        // Jika tidak ditemukan tile kosong, gunakan spawn sebagai fallback.
+        return spawn;
+    }
+
+    /**
+     * Memeriksa apakah suatu posisi dapat digunakan sebagai tempat respawn.
+     *
+     * Posisi harus berada di dalam map, dapat dilewati, dan tidak ditempati
+     * oleh objek lain yang menghalangi Player.
+     *
+     * @param position posisi yang ingin diperiksa
+     * @param map map permainan
+     * @param context kondisi objek dalam permainan
+     * @return true jika posisi tersedia untuk respawn
+     */
+    private boolean isRespawnTileAvailable(
+            Position position,
+            GameMap map,
+            GameContext context
+    ) {
+        // Memastikan posisi berada di dalam map dan dapat dilewati.
+        if (!map.isInside(position) || !map.isTraversableWithBomb(position)) {
+            return false;
+        }
+
+        // Memeriksa keberadaan block aktif pada posisi tersebut.
+        boolean block = context.getBlocks().stream()
+                .anyMatch(b -> b.isActive()
+                        && b.blocksMovement()
+                        && b.getPosition().equals(position));
+
+        // Memeriksa keberadaan bomb yang masih aktif.
+        boolean bomb = context.getBombs().stream()
+                .anyMatch(b -> b.isActive()
+                        && b.getPosition().equals(position));
+
+        // Memeriksa keberadaan Enemy yang masih aktif.
+        boolean enemy = context.getEnemies().stream()
+                .anyMatch(e -> e.isActive()
+                        && e.getPosition().equals(position));
+
+        // Memeriksa keberadaan Player lain pada posisi yang sama.
+        boolean otherPlayer = context.getPlayers().stream()
+                .anyMatch(p -> p != this
+                        && p.isActive()
+                        && p.isAlive()
+                        && p.getPosition().equals(position));
+
+        // Posisi hanya tersedia jika tidak ada penghalang di atas.
+        return !block && !bomb && !enemy && !otherPlayer;
+    }
+
+    // ---- Getters ----
+    // Method getter digunakan class lain untuk membaca atribut Player
+    // tanpa mengubah nilainya secara langsung.
+
+    /** Mengambil identitas Player. */
     public int getId() {
         return id;
     }
 
+    /** Mengambil arah terakhir yang dihadapi Player. */
     public Direction getDirection() {
         return direction;
     }
 
+    /** Mengambil jumlah nyawa Player saat ini. */
     public int getLives() {
         return lives;
     }
 
+    /** Mengambil kapasitas maksimum bomb Player. */
     public int getBombCapacity() {
         return bombCapacity;
     }
 
+    /** Mengambil jumlah bomb Player yang masih aktif. */
     public int getActiveBombs() {
         return activeBombs;
     }
 
+    /** Mengambil jarak ledakan bomb Player. */
     public int getBlastRange() {
         return blastRange;
     }
 
+    /** Mengambil kecepatan gerak Player. */
     public double getSpeed() {
         return speed;
     }
 
-    public boolean isInvulnerable() {
-        return invulnerable;
-    }
-
+    /** Memeriksa apakah Player sudah mendapatkan Remote Detonator. */
     public boolean isRemoteUnlocked() {
         return remoteUnlocked;
     }
 
+    /** Mengambil jenis bomb yang sedang dipilih untuk pemasangan berikutnya. */
     public BombType getSelectedBombType() {
         return selectedBombType;
     }
 
+    /** Memeriksa apakah Player masih memiliki setidaknya satu nyawa. */
     public boolean isAlive() {
         return lives > 0;
     }

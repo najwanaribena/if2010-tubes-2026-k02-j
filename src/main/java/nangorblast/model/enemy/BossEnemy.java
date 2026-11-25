@@ -185,7 +185,7 @@ public abstract class BossEnemy extends Enemy {
             if (!player.isActive() || !player.isAlive() || hitThisAttack.contains(player)) {
                 continue;
             }
-            if (currentPlan.tiles().contains(player.getPosition()) && damagePlayer(player)) {
+            if (currentPlan.tiles().contains(player.getPosition()) && damagePlayer(player, context)) {
                 hitThisAttack.add(player);
                 log.info("{} mengenai player {} dengan {}", getName(), player.getId(),
                         currentPlan.pattern().getName());

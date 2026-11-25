@@ -4,6 +4,7 @@ import nangorblast.model.entity.Damageable;
 import nangorblast.model.entity.Entity;
 import nangorblast.model.entity.Position;
 import nangorblast.model.player.Player;
+import nangorblast.model.game.GameContext;
 
 /** Player palsu untuk test: mencatat jumlah damage tanpa mengurangi nyawa. */
 class TestPlayer extends Player implements Damageable {
@@ -16,6 +17,12 @@ class TestPlayer extends Player implements Damageable {
 
     @Override
     public boolean takeDamage(Entity source) {
+        hits++;
+        return true;
+    }
+
+    @Override
+    public boolean takeDamage(Entity source, GameContext context) {
         hits++;
         return true;
     }
