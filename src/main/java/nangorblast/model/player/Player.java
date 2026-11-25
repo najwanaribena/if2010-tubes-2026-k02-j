@@ -505,7 +505,6 @@ public class Player extends Entity implements Damageable {
      * @param source objek yang menyebabkan Player menerima damage
      * @return true jika Player berhasil menerima damage
      */
-    @Override
     public boolean takeDamage(Entity source) {
         // Jika sumber damage adalah Explosion, gunakan mekanisme deduplikasi.
         if (source instanceof Explosion explosion) {
