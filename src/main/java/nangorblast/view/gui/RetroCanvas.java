@@ -32,6 +32,7 @@ final class RetroCanvas extends JComponent {
     private final Color border = new Color(Palette.BLACK);
     private Scene scene = (p, time) -> p.fill(0, 0, WIDTH, HEIGHT, Palette.BLACK);
     private boolean muted;
+    private AchievementToast toast;
 
     RetroCanvas() {
         setOpaque(true);
@@ -40,6 +41,11 @@ final class RetroCanvas extends JComponent {
     void setScene(Scene scene) {
         this.scene = scene;
         repaint();
+    }
+
+    /** BX6 - Notifikasi achievement digambar di atas layar mana pun. */
+    void setToast(AchievementToast toast) {
+        this.toast = toast;
     }
 
     /** BX7 - Tulisan MUTE di pojok kanan atas, di semua layar. */
@@ -59,6 +65,9 @@ final class RetroCanvas extends JComponent {
         scene.draw(pixels, System.currentTimeMillis());
         if (muted) {
             pixels.textRight("MUTE", WIDTH - 3, 3, Palette.GRAY);
+        }
+        if (toast != null) {
+            toast.draw(pixels, System.currentTimeMillis());
         }
 
         Graphics2D g = (Graphics2D) graphics.create();

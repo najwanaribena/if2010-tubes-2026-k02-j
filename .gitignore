@@ -18,3 +18,6 @@ logs/
 # OS
 .DS_Store
 Thumbs.db
+
+# Progres achievement (BX6)
+data/

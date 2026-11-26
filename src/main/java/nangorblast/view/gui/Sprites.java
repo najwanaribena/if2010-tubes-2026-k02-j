@@ -2,6 +2,7 @@ package nangorblast.view.gui;
 
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import nangorblast.model.entity.Direction;
@@ -344,6 +345,30 @@ final class Sprites {
 
     static void draco(Pixels p, int x, int y) {
         p.sprite(DRACO, x, y);
+    }
+
+    private static final String[] TROPHY = {
+        "..XXXXXXX..",
+        "XXXwXXXXXXX",
+        "X.XwXXXXX.X",
+        "X.XXXXXXX.X",
+        ".XXXXXXXXX.",
+        "...XXXXX...",
+        "....XXX....",
+        ".....X.....",
+        "....XXX....",
+        "...XXXXX...",
+    };
+    private static final String[] TROPHY_LOCKED = Arrays.stream(TROPHY)
+            .map(row -> row.replace('w', 'X')).toArray(String[]::new);
+
+    /** BX6 - Piala 11x10: kuning jika achievement sudah terbuka, abu-abu jika belum. */
+    static void trophy(Pixels p, int x, int y, boolean unlocked) {
+        if (unlocked) {
+            p.sprite(TROPHY, x, y, Palette.YELLOW);
+        } else {
+            p.sprite(TROPHY_LOCKED, x, y, Palette.DARK_GRAY);
+        }
     }
 
     /** Bar health 14x2 di atas tile boss. */

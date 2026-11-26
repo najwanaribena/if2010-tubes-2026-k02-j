@@ -4,5 +4,7 @@ package nangorblast.view;
 public enum MenuOption {
     START_GAME,
     HOW_TO_PLAY,
+    /** BX6 */
+    ACHIEVEMENTS,
     EXIT
 }

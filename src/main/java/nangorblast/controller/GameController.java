@@ -3,6 +3,9 @@ package nangorblast.controller;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import nangorblast.model.achievement.AchievementStore;
+import nangorblast.model.achievement.AchievementTracker;
+import nangorblast.model.event.GameEvent;
 import nangorblast.model.game.GameContext;
 import nangorblast.model.game.GameInitializer;
 import nangorblast.model.game.GameState;
@@ -31,13 +34,20 @@ public class GameController {
     private final GameContext context = new GameContext();
     private final GameInitializer initializer;
     private final ScoreManager scoreManager;
+    private final AchievementStore achievements;
 
     public GameController(GameConfig config, UserInterface ui) {
+        this(config, ui, AchievementStore.load(AchievementStore.DEFAULT_PATH));
+    }
+
+    public GameController(GameConfig config, UserInterface ui, AchievementStore achievements) {
         this.config = config;
+        this.achievements = achievements;
         this.view = ui.view();
         this.input = ui.input();
         this.initializer = new GameInitializer(config.timerSeconds(), config.ticksPerSecond());
         this.scoreManager = new ScoreManager(context);
+        new AchievementTracker(context, achievements);
         view.observe(context);
     }
 
@@ -49,11 +59,21 @@ public class GameController {
             switch (view.showMainMenu()) {
                 case START_GAME -> startGame();
                 case HOW_TO_PLAY -> view.showHowToPlay();
+                case ACHIEVEMENTS -> showAchievements();
                 case EXIT -> {
                     log.info("Keluar dari permainan");
+                    achievements.close();
                     return;
                 }
             }
+        }
+    }
+
+    /** BX6 - Layar Achievements; tampil lagi setelah reset supaya pemain melihat hasilnya. */
+    private void showAchievements() {
+        while (view.showAchievements(achievements.snapshot())) {
+            achievements.reset();
+            log.info("Progres achievement di-reset");
         }
     }
 
@@ -95,6 +115,7 @@ public class GameController {
         }
         int finalScore = context.writeAndGet(() -> {
             context.setGameState(result);
+            context.getEventBus().publish(new GameEvent.GameEnded(result));
             return context.getScore();
         });
         log.info("Permainan selesai: {} dengan skor {}", result, finalScore);

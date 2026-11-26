@@ -18,6 +18,7 @@ import nangorblast.model.block.Block;
 import nangorblast.model.block.DestructibleBlock;
 import nangorblast.model.enemy.Enemy;
 import nangorblast.model.entity.Position;
+import nangorblast.model.event.GameEvent;
 import nangorblast.model.map.GameMap;
 import nangorblast.model.map.InvalidMapException;
 import nangorblast.model.powerup.PowerUpType;
@@ -68,6 +69,19 @@ class GameInitializerTest {
         initializer.restart(context);
 
         assertInitialState();
+    }
+
+    /** BX6 - Tracker achievement mengulang state per game saat event ini diterima. */
+    @Test
+    void initializeAndRestartPublishGameStarted() throws Exception {
+        List<GameState> statesSeen = new ArrayList<>();
+        context.getEventBus().subscribe(GameEvent.GameStarted.class,
+                e -> statesSeen.add(context.getGameState()));
+
+        initializer.initialize(context, map);
+        initializer.restart(context);
+
+        assertEquals(List.of(GameState.PLAYING, GameState.PLAYING), statesSeen);
     }
 
     @Test

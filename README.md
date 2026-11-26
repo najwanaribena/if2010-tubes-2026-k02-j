@@ -80,5 +80,5 @@ make run
 | BX3 | Character Select | Not started |
 | BX4 | Leaderboard | Not started |
 | BX5 | Easter Egg | Not started |
-| BX6 | Achievement | Not started |
+| BX6 | Achievement | Done |
 | BX7 | Sound Effect | Done |
