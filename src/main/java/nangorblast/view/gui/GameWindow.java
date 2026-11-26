@@ -24,6 +24,8 @@ import javax.swing.WindowConstants;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import nangorblast.model.achievement.Achievement;
+import nangorblast.model.achievement.AchievementStore;
 import nangorblast.view.BoardSnapshot;
 import nangorblast.view.MenuOption;
 import nangorblast.view.PauseOption;
@@ -48,6 +50,8 @@ final class GameWindow {
     private final TitleScene titleScene;
     private final HelpScene helpScene;
     private final GameScene gameScene;
+    private final AchievementsScene achievementsScene;
+    private final AchievementToast toast;
     private final Set<Integer> heldKeys = new HashSet<>();
     private final KeyEventDispatcher dispatcher = this::dispatch;
     private KeyHandler keyHandler;
@@ -57,6 +61,9 @@ final class GameWindow {
         this.titleScene = new TitleScene(audio);
         this.helpScene = new HelpScene(audio);
         this.gameScene = new GameScene(audio);
+        this.achievementsScene = new AchievementsScene(audio);
+        this.toast = new AchievementToast(audio, canvas::repaint);
+        canvas.setToast(toast);
         frame.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
         frame.setContentPane(canvas);
         setIcons(Sprites.appIcons());
@@ -92,6 +99,17 @@ final class GameWindow {
         Consumer<Boolean> done = once(ignored -> onBack.run());
         setKeyHandler(helpScene.prepare(() -> done.accept(true)));
         canvas.setScene(helpScene);
+    }
+
+    void showAchievements(AchievementStore.Snapshot progress, Consumer<Boolean> onDone) {
+        setKeyHandler(achievementsScene.prepare(progress, once(onDone)));
+        canvas.setScene(achievementsScene);
+    }
+
+    /** BX6 - Notifikasi achievement baru; antre jika notifikasi lain masih tampil. */
+    void notifyAchievement(Achievement achievement) {
+        toast.show(achievement);
+        canvas.repaint();
     }
 
     void showGame() {

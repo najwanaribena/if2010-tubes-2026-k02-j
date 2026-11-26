@@ -9,6 +9,7 @@ import org.slf4j.LoggerFactory;
 import nangorblast.model.enemy.Enemy;
 import nangorblast.model.enemy.NormalEnemy;
 import nangorblast.model.entity.Position;
+import nangorblast.model.event.GameEvent;
 import nangorblast.model.map.GameMap;
 import nangorblast.model.map.InvalidMapException;
 import nangorblast.model.map.MapValidator;
@@ -61,6 +62,7 @@ public class GameInitializer {
             context.setScore(0);
             context.setTimerSeconds(initialTimerSeconds);
             context.setGameState(GameState.PLAYING);
+            context.getEventBus().publish(new GameEvent.GameStarted());
         });
 
         log.info("Permainan diinisialisasi: {} player, {} enemy, {} block, timer {}s",

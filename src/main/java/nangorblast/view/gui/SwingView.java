@@ -10,6 +10,8 @@ import javax.swing.SwingUtilities;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import nangorblast.model.achievement.AchievementStore;
+import nangorblast.model.event.GameEvent;
 import nangorblast.model.game.GameContext;
 import nangorblast.model.game.GameState;
 import nangorblast.view.BoardSnapshot;
@@ -49,10 +51,12 @@ public final class SwingView implements GameView {
         this.audio = audio;
     }
 
-    /** BX7 - Efek suara mengikuti event permainan. */
+    /** BX7 - Efek suara mengikuti event permainan. BX6 - Notifikasi achievement. */
     @Override
     public void observe(GameContext context) {
         GameSounds.subscribe(context, audio);
+        context.getEventBus().subscribe(GameEvent.AchievementUnlocked.class,
+                e -> SwingUtilities.invokeLater(() -> window.notifyAchievement(e.achievement())));
     }
 
     @Override
@@ -66,6 +70,11 @@ public final class SwingView implements GameView {
     @Override
     public void showHowToPlay() {
         await(done -> window.showHowToPlay(() -> done.accept(Boolean.TRUE)));
+    }
+
+    @Override
+    public boolean showAchievements(AchievementStore.Snapshot progress) {
+        return await(done -> window.showAchievements(progress, done));
     }
 
     @Override

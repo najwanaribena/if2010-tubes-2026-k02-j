@@ -539,7 +539,7 @@ public class Player extends Entity implements Damageable {
                 source == null ? "hazard" : source.getClass().getSimpleName(),
                 lives);
         if (context != null) {
-            context.getEventBus().publish(new GameEvent.PlayerDamaged(this, lives));
+            context.getEventBus().publish(new GameEvent.PlayerDamaged(this, lives, source));
         }
 
         // Jika nyawa habis, Player dinonaktifkan dan tidak dapat melanjutkan permainan.

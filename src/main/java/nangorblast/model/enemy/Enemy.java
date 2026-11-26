@@ -121,7 +121,7 @@ public abstract class Enemy extends Entity implements Tickable {
             return false;
         }
         explosionsTaken.add(explosion);
-        applyDamage(damage, context);
+        applyDamage(damage, context, explosion);
         return true;
     }
 
@@ -135,12 +135,16 @@ public abstract class Enemy extends Entity implements Tickable {
 
     /** Mengurangi health; jika habis, enemy dikalahkan. */
     protected void applyDamage(int amount, GameContext context) {
+        applyDamage(amount, context, null);
+    }
+
+    private void applyDamage(int amount, GameContext context, Explosion cause) {
         health = Math.max(0, health - amount);
         log.info("{} terkena damage {}, health {}/{}", getName(), amount, health, maxHealth);
         context.getEventBus().publish(new GameEvent.EnemyDamaged(this, health));
         onDamaged(context);
         if (health == 0) {
-            defeat(context);
+            defeat(context, cause);
         }
     }
 
@@ -148,10 +152,10 @@ public abstract class Enemy extends Entity implements Tickable {
     protected void onDamaged(GameContext context) {
     }
 
-    private void defeat(GameContext context) {
+    private void defeat(GameContext context, Explosion cause) {
         setActive(false);
         log.info("{} dikalahkan di {}", getName(), getPosition());
-        context.getEventBus().publish(new GameEvent.EnemyDefeated(this));
+        context.getEventBus().publish(new GameEvent.EnemyDefeated(this, cause));
     }
 
     // ---- interaksi dengan player ----

@@ -22,7 +22,9 @@ public enum Sound {
     TIMER_TICK,
     EXIT_OPEN,
     WIN,
-    LOSE;
+    LOSE,
+    /** BX6 - Achievement terbuka. */
+    ACHIEVEMENT;
 
     String resource() {
         return "/sounds/sfx/" + name().toLowerCase() + ".wav";

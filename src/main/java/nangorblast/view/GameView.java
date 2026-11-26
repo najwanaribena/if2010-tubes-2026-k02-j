@@ -1,5 +1,6 @@
 package nangorblast.view;
 
+import nangorblast.model.achievement.AchievementStore;
 import nangorblast.model.game.GameContext;
 import nangorblast.model.game.GameState;
 
@@ -26,6 +27,16 @@ public interface GameView extends AutoCloseable {
 
     /** F09.1.1 - Tampilkan petunjuk permainan; kembali setelah pemain selesai membaca. */
     void showHowToPlay();
+
+    /**
+     * BX6 - Tampilkan daftar achievement beserta progresnya.
+     *
+     * @return true jika pemain meminta reset progres (controller yang melakukan reset,
+     *         lalu memanggil method ini lagi), false jika pemain kembali ke menu
+     */
+    default boolean showAchievements(AchievementStore.Snapshot progress) {
+        return false;
+    }
 
     /** Dipanggil sekali sebelum game loop mulai menggambar (mis. bersihkan layar, sembunyikan kursor). */
     default void enterGameScreen() {
