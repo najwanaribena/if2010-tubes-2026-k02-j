@@ -80,3 +80,4 @@ make run
 | BX4 | Leaderboard | Not started |
 | BX5 | Easter Egg | Not started |
 | BX6 | Achievement | Not started |
+| BX7 | Sound Effect | Not started |
