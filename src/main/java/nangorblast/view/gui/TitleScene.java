@@ -5,6 +5,7 @@ import java.util.function.Consumer;
 
 import nangorblast.model.entity.Direction;
 import nangorblast.view.MenuOption;
+import nangorblast.view.audio.SoundPlayer;
 
 /** F09.1 - Menu utama: Start Game, How to Play, Exit. */
 final class TitleScene implements RetroCanvas.Scene {
@@ -13,8 +14,12 @@ final class TitleScene implements RetroCanvas.Scene {
 
     private Consumer<MenuOption> onChoose = option -> { };
     private String message;
-    private final Menu menu = new Menu(List.of("START GAME", "HOW TO PLAY", "EXIT"),
-            index -> onChoose.accept(MenuOption.values()[index]), null, text -> message = text);
+    private final Menu menu;
+
+    TitleScene(SoundPlayer audio) {
+        menu = new Menu(List.of("START GAME", "HOW TO PLAY", "EXIT"),
+                index -> onChoose.accept(MenuOption.values()[index]), null, text -> message = text, audio);
+    }
 
     /** Menyiapkan menu; {@code error} (boleh null) ditampilkan di bawah menu. */
     KeyHandler prepare(String error, Consumer<MenuOption> onChoose) {

@@ -16,6 +16,10 @@ import nangorblast.view.BoardSnapshot;
 import nangorblast.view.GameView;
 import nangorblast.view.MenuOption;
 import nangorblast.view.PauseOption;
+import nangorblast.view.audio.GameSounds;
+import nangorblast.view.audio.Music;
+import nangorblast.view.audio.Sound;
+import nangorblast.view.audio.SoundPlayer;
 
 /**
  * Implementasi {@link GameView} dengan Swing.
@@ -35,16 +39,25 @@ public final class SwingView implements GameView {
     private static final Logger log = LoggerFactory.getLogger(SwingView.class);
 
     private final GameWindow window;
+    private final SoundPlayer audio;
     private final AtomicReference<BoardSnapshot> latest = new AtomicReference<>();
     private final AtomicBoolean updateQueued = new AtomicBoolean();
     private volatile String pendingError;
 
-    SwingView(GameWindow window) {
+    SwingView(GameWindow window, SoundPlayer audio) {
         this.window = window;
+        this.audio = audio;
+    }
+
+    /** BX7 - Efek suara mengikuti event permainan. */
+    @Override
+    public void observe(GameContext context) {
+        GameSounds.subscribe(context, audio);
     }
 
     @Override
     public MenuOption showMainMenu() {
+        audio.playMusic(Music.MENU);
         String error = pendingError;
         pendingError = null;
         return await(done -> window.showMainMenu(error, done));
@@ -57,6 +70,7 @@ public final class SwingView implements GameView {
 
     @Override
     public void enterGameScreen() {
+        audio.playMusic(Music.GAME);
         SwingUtilities.invokeLater(window::showGame);
     }
 
@@ -74,11 +88,15 @@ public final class SwingView implements GameView {
 
     @Override
     public PauseOption showPauseMenu() {
+        audio.pauseMusic();
+        audio.play(Sound.PAUSE);
         return await(window::showPause);
     }
 
     @Override
     public void showGameOver(GameState result, int finalScore) {
+        audio.stopMusic();
+        audio.play(result == GameState.WIN ? Sound.WIN : Sound.LOSE);
         await(done -> window.showGameOver(result == GameState.WIN, finalScore, () -> done.accept(Boolean.TRUE)));
     }
 
@@ -91,6 +109,7 @@ public final class SwingView implements GameView {
 
     @Override
     public void close() {
+        audio.close();
         SwingUtilities.invokeLater(window::dispose);
     }
 

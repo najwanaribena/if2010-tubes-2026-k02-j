@@ -5,6 +5,7 @@ import java.util.List;
 import nangorblast.view.BoardSnapshot.Effect;
 import nangorblast.view.BoardSnapshot.Item;
 import nangorblast.view.BoardSnapshot.Terrain;
+import nangorblast.view.audio.SoundPlayer;
 
 /** F09.1.2 - Petunjuk permainan: tujuan, kontrol, dan arti tile. */
 final class HelpScene implements RetroCanvas.Scene {
@@ -15,6 +16,7 @@ final class HelpScene implements RetroCanvas.Scene {
         {"E", "GANTI JENIS BOMB"},
         {"Q", "LEDAKKAN REMOTE BOMB"},
         {"P/ESC", "PAUSE"},
+        {"M", "SUARA ON/OFF"},
     };
 
     private interface Icon {
@@ -49,7 +51,11 @@ final class HelpScene implements RetroCanvas.Scene {
     private static final int BOMB_ROW = 16;
 
     private Runnable onBack = () -> { };
-    private final Menu menu = new Menu(List.of("KEMBALI"), index -> onBack.run(), () -> onBack.run(), text -> { });
+    private final Menu menu;
+
+    HelpScene(SoundPlayer audio) {
+        menu = new Menu(List.of("KEMBALI"), index -> onBack.run(), () -> onBack.run(), text -> { }, audio);
+    }
 
     KeyHandler prepare(Runnable onBack) {
         this.onBack = onBack;

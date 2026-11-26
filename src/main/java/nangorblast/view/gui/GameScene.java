@@ -10,6 +10,7 @@ import nangorblast.view.BoardSnapshot.Actor;
 import nangorblast.view.BoardSnapshot.BossStatus;
 import nangorblast.view.BoardSnapshot.PlayerStatus;
 import nangorblast.view.PauseOption;
+import nangorblast.view.audio.SoundPlayer;
 
 /**
  * F09.3 Print Map - board dan status (waktu, skor, nyawa, jenis bomb), ditambah kotak
@@ -22,8 +23,13 @@ final class GameScene implements RetroCanvas.Scene {
     private static final int LEFT = BOARD_X;
     private static final int RIGHT = BOARD_X + GameMap.WIDTH * Sprites.TILE;
 
+    private final SoundPlayer audio;
     private BoardSnapshot snapshot;
     private RetroCanvas.Scene overlay;
+
+    GameScene(SoundPlayer audio) {
+        this.audio = audio;
+    }
 
     void update(BoardSnapshot snapshot) {
         this.snapshot = snapshot;
@@ -37,7 +43,7 @@ final class GameScene implements RetroCanvas.Scene {
     KeyHandler showPause(Consumer<PauseOption> onChoose) {
         Menu menu = new Menu(List.of("RESUME", "RESTART", "MAIN MENU"),
                 index -> onChoose.accept(PauseOption.values()[index]),
-                () -> onChoose.accept(PauseOption.RESUME), text -> { });
+                () -> onChoose.accept(PauseOption.RESUME), text -> { }, audio);
         overlay = (p, time) -> {
             Box box = box(p, 128, 82);
             p.textCentered("PAUSED", box.y + 12, Palette.WHITE, 2);
@@ -54,7 +60,7 @@ final class GameScene implements RetroCanvas.Scene {
 
     /** F09.4 / F08.6 - hasil WIN atau LOSE beserta skor akhir. */
     KeyHandler showGameOver(boolean win, int finalScore, Runnable onDone) {
-        Menu menu = new Menu(List.of("MAIN MENU"), index -> onDone.run(), onDone, text -> { });
+        Menu menu = new Menu(List.of("MAIN MENU"), index -> onDone.run(), onDone, text -> { }, audio);
         overlay = (p, time) -> {
             Box box = box(p, 152, 76);
             p.textCentered(win ? "YOU WIN" : "GAME OVER", box.y + 12, win ? Palette.YELLOW : Palette.RED, 2);

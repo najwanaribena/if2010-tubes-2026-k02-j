@@ -3,6 +3,7 @@ package nangorblast.model.bomb;
 import nangorblast.model.entity.Entity;
 import nangorblast.model.entity.Position;
 import nangorblast.model.entity.Tickable;
+import nangorblast.model.event.GameEvent;
 import nangorblast.model.game.GameContext;
 import nangorblast.model.player.Player;
 
@@ -179,6 +180,7 @@ public abstract class Bomb extends Entity implements Tickable {
 
         // Masukkan ledakan ke dalam game agar dapat diproses oleh GameLoop.
         context.getExplosions().add(explosion);
+        context.getEventBus().publish(new GameEvent.BombExploded(this));
         return true;
     }
 

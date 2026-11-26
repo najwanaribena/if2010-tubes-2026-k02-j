@@ -31,6 +31,7 @@ final class RetroCanvas extends JComponent {
     private final BufferedImage frame = new BufferedImage(WIDTH, HEIGHT, BufferedImage.TYPE_INT_RGB);
     private final Color border = new Color(Palette.BLACK);
     private Scene scene = (p, time) -> p.fill(0, 0, WIDTH, HEIGHT, Palette.BLACK);
+    private boolean muted;
 
     RetroCanvas() {
         setOpaque(true);
@@ -41,6 +42,12 @@ final class RetroCanvas extends JComponent {
         repaint();
     }
 
+    /** BX7 - Tulisan MUTE di pojok kanan atas, di semua layar. */
+    void setMuted(boolean muted) {
+        this.muted = muted;
+        repaint();
+    }
+
     @Override
     public Dimension getPreferredSize() {
         return new Dimension(WIDTH * 3, HEIGHT * 3);
@@ -48,7 +55,11 @@ final class RetroCanvas extends JComponent {
 
     @Override
     protected void paintComponent(Graphics graphics) {
-        scene.draw(new Pixels(frame), System.currentTimeMillis());
+        Pixels pixels = new Pixels(frame);
+        scene.draw(pixels, System.currentTimeMillis());
+        if (muted) {
+            pixels.textRight("MUTE", WIDTH - 3, 3, Palette.GRAY);
+        }
 
         Graphics2D g = (Graphics2D) graphics.create();
         AffineTransform t = g.getTransform();

@@ -21,6 +21,7 @@ import nangorblast.model.enemy.attack.draco.FireBreath;
 import nangorblast.model.enemy.attack.draco.Swoop;
 import nangorblast.model.enemy.attack.draco.WingGust;
 import nangorblast.model.entity.Position;
+import nangorblast.model.event.GameEvent;
 import nangorblast.model.game.GameContext;
 import nangorblast.model.game.ScoreManager;
 import nangorblast.model.map.GameMap;
@@ -181,6 +182,23 @@ class DracoTest {
         explode(BombType.PUMPED);
         assertEquals(4, draco.getHealth());
         assertEquals(2, draco.getCurrentPhase());
+    }
+
+    @Test
+    void publishesAttackDamageAndPhaseEvents() {
+        List<Class<?>> events = new ArrayList<>();
+        context.getEventBus().subscribe(GameEvent.class, event -> events.add(event.getClass()));
+
+        runAttack(new FireBreath());
+        explode(BombType.PUMPED);
+        explode(BombType.PUMPED);
+
+        assertEquals(List.of(
+                GameEvent.BossAttackWarned.class,
+                GameEvent.BossAttackStarted.class,
+                GameEvent.EnemyDamaged.class,
+                GameEvent.EnemyDamaged.class,
+                GameEvent.BossPhaseChanged.class), events);
     }
 
     @Test
