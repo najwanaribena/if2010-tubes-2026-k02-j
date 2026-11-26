@@ -74,7 +74,7 @@ make run
 | B02 | Bomb Kick | Not started |
 | B03 | Map Maker | Not started |
 | B04 | Local Multiplayer | Not started |
-| B05 | Design Pattern | Not started |
+| B05 | Design Pattern | Done |
 | BX1 | Extra Power-Up | Not started |
 | BX2 | Difficulty Level | Not started |
 | BX3 | Character Select | Not started |
