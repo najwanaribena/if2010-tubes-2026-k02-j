@@ -49,10 +49,10 @@ make run
 
 | NIM | Nama | Fitur |
 |---|---|---|
-| 18225028 | Rafif Muhammad Ransi Anargya | F05.2, F05.3 |
-| 18225086 | Najwan Aribena Pratama | F00, F08, F09, B01 |
-| 18225090 | Aryangga Fadillah Arham | F00.3, F04, F06, F07 |
-| 18225096 | Jennifer Victoria G. | F01, F02, F03 |
+| 18225028 | Rafif Muhammad Ransi Anargya | F05.2, F05.3, B04, BX1, BX2 |
+| 18225086 | Najwan Aribena Pratama | F00, F08, F09, B01, B05, BX6 |
+| 18225090 | Aryangga Fadillah Arham | F00.3, F04, F06, F07, B03, BX4 |
+| 18225096 | Jennifer Victoria G. | F01, F02, F03, B02, BX3, BX5 |
 
 ## Features
 
@@ -70,3 +70,13 @@ make run
 | F08 | Score | Done |
 | F09 | Game Flow | Done |
 | B01 | GUI | Done |
+| B02 | Bomb Kick | Not started |
+| B03 | Map Maker | Not started |
+| B04 | Local Multiplayer | Not started |
+| B05 | Design Pattern | Not started |
+| BX1 | Extra Power-Up | Not started |
+| BX2 | Difficulty Level | Not started |
+| BX3 | Character Select | Not started |
+| BX4 | Leaderboard | Not started |
+| BX5 | Easter Egg | Not started |
+| BX6 | Achievement | Not started |
