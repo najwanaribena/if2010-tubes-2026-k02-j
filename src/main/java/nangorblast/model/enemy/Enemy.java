@@ -137,6 +137,7 @@ public abstract class Enemy extends Entity implements Tickable {
     protected void applyDamage(int amount, GameContext context) {
         health = Math.max(0, health - amount);
         log.info("{} terkena damage {}, health {}/{}", getName(), amount, health, maxHealth);
+        context.getEventBus().publish(new GameEvent.EnemyDamaged(this, health));
         onDamaged(context);
         if (health == 0) {
             defeat(context);

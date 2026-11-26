@@ -38,6 +38,7 @@ public class GameController {
         this.input = ui.input();
         this.initializer = new GameInitializer(config.timerSeconds(), config.ticksPerSecond());
         this.scoreManager = new ScoreManager(context);
+        view.observe(context);
     }
 
     /** F09.1 - Loop menu utama sampai pemain memilih Exit. */

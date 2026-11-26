@@ -21,6 +21,7 @@ import nangorblast.model.entity.Damageable;
 import nangorblast.model.entity.Direction;
 import nangorblast.model.entity.Entity;
 import nangorblast.model.entity.Position;
+import nangorblast.model.event.GameEvent;
 import nangorblast.model.game.GameContext;
 import nangorblast.model.map.GameMap;
 import nangorblast.model.powerup.PowerUp;
@@ -313,6 +314,7 @@ public class Player extends Entity implements Damageable {
 
         if (collected != null) {
             log.info("Player {} mengambil Power-Up {}", id, collected.getType());
+            context.getEventBus().publish(new GameEvent.PowerUpCollected(this, collected.getType()));
         }
 
         log.debug("Player {} move {} to {}", id, dir, getPosition());
@@ -402,6 +404,7 @@ public class Player extends Entity implements Damageable {
         context.getBombs().add(bomb);
         // Menambah jumlah bomb aktif milik Player sehingga kapasitasnya terpakai.
         activeBombs++;
+        context.getEventBus().publish(new GameEvent.BombPlaced(bomb));
 
         log.info("Player {} memasang {} di {} ({}/{})",
                 id, selectedBombType, here, activeBombs, bombCapacity);
@@ -535,6 +538,9 @@ public class Player extends Entity implements Damageable {
                 id,
                 source == null ? "hazard" : source.getClass().getSimpleName(),
                 lives);
+        if (context != null) {
+            context.getEventBus().publish(new GameEvent.PlayerDamaged(this, lives));
+        }
 
         // Jika nyawa habis, Player dinonaktifkan dan tidak dapat melanjutkan permainan.
         if (lives <= 0) {
@@ -543,6 +549,9 @@ public class Player extends Entity implements Damageable {
             invulnerableUntilTick = 0L;
 
             log.info("Player {} kehabisan nyawa", id);
+            if (context != null) {
+                context.getEventBus().publish(new GameEvent.PlayerDied(this));
+            }
             return true;
         }
 

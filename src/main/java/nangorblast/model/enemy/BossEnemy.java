@@ -15,6 +15,7 @@ import nangorblast.model.enemy.attack.AttackPattern;
 import nangorblast.model.enemy.attack.AttackPlan;
 import nangorblast.model.entity.Direction;
 import nangorblast.model.entity.Position;
+import nangorblast.model.event.GameEvent;
 import nangorblast.model.game.GameContext;
 import nangorblast.model.player.Player;
 
@@ -152,6 +153,7 @@ public abstract class BossEnemy extends Enemy {
         stateTicksLeft = ticks(WARNING_SECONDS);
         log.info("{} fase {} menyiapkan {} ke arah {} ({} tile)",
                 getName(), currentPhase, pattern.getName(), direction, currentPlan.tiles().size());
+        context.getEventBus().publish(new GameEvent.BossAttackWarned(this, pattern));
     }
 
     private void updateWarning(GameContext context) {
@@ -167,6 +169,7 @@ public abstract class BossEnemy extends Enemy {
         movementProgress = 0;
         movementHalted = false;
         log.debug("{} {} aktif", getName(), currentPlan.pattern().getName());
+        context.getEventBus().publish(new GameEvent.BossAttackStarted(this, currentPlan.pattern()));
         updateAttacking(context);
     }
 
@@ -254,6 +257,7 @@ public abstract class BossEnemy extends Enemy {
         if (currentPhase == 1 && getHealth() <= getMaxHealth() / 2) {
             currentPhase = 2;
             log.info("{} memasuki fase 2", getName());
+            context.getEventBus().publish(new GameEvent.BossPhaseChanged(this, currentPhase));
         }
     }
 

@@ -6,6 +6,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import nangorblast.model.entity.Direction;
+import nangorblast.model.event.GameEvent;
 import nangorblast.model.game.GameContext;
 import nangorblast.model.player.Player;
 import nangorblast.view.PlayerCommand;
@@ -35,7 +36,11 @@ public class CommandHandler {
             case MOVE_LEFT -> player.move(Direction.LEFT, context);
             case MOVE_RIGHT -> player.move(Direction.RIGHT, context);
             case PLACE_BOMB -> player.placeBomb(context);
-            case SWITCH_BOMB_TYPE -> player.switchBombType();
+            case SWITCH_BOMB_TYPE -> {
+                player.switchBombType();
+                context.getEventBus().publish(
+                        new GameEvent.BombTypeSwitched(player, player.getSelectedBombType()));
+            }
             case DETONATE -> player.detonate(context);
             case PAUSE -> {
                 // ditangani GameLoop

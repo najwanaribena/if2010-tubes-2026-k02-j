@@ -5,6 +5,9 @@ import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 
+import nangorblast.view.audio.Sound;
+import nangorblast.view.audio.SoundPlayer;
+
 /**
  * Daftar pilihan menu yang dikendalikan keyboard.
  *
@@ -24,18 +27,22 @@ final class Menu implements KeyHandler {
     private final IntConsumer onChoose;
     private final Runnable onCancel;
     private final Consumer<String> onInvalid;
+    private final SoundPlayer audio;
     private int selected;
     private boolean locked;
 
     /**
      * @param onCancel  dipanggil saat Escape ditekan, boleh null
      * @param onInvalid menerima pesan kesalahan saat tombol yang tidak valid ditekan
+     * @param audio     bunyi saat kursor bergerak dan saat opsi dipilih (BX7)
      */
-    Menu(List<String> options, IntConsumer onChoose, Runnable onCancel, Consumer<String> onInvalid) {
+    Menu(List<String> options, IntConsumer onChoose, Runnable onCancel, Consumer<String> onInvalid,
+            SoundPlayer audio) {
         this.options = List.copyOf(options);
         this.onChoose = onChoose;
         this.onCancel = onCancel;
         this.onInvalid = onInvalid;
+        this.audio = audio;
     }
 
     void reset() {
@@ -67,6 +74,7 @@ final class Menu implements KeyHandler {
         if (code == KeyEvent.VK_ESCAPE) {
             if (onCancel != null && !locked) {
                 locked = true;
+                audio.play(Sound.MENU_SELECT);
                 onCancel.run();
             }
             return;
@@ -93,8 +101,9 @@ final class Menu implements KeyHandler {
     }
 
     private void move(int delta) {
-        if (!locked) {
+        if (!locked && options.size() > 1) {
             selected = Math.floorMod(selected + delta, options.size());
+            audio.play(Sound.MENU_MOVE);
         }
     }
 
@@ -104,6 +113,7 @@ final class Menu implements KeyHandler {
         }
         locked = true;
         selected = index;
+        audio.play(Sound.MENU_SELECT);
         onChoose.accept(index);
     }
 

@@ -12,6 +12,15 @@ import nangorblast.model.game.GameState;
  */
 public interface GameView extends AutoCloseable {
 
+    /**
+     * Dipanggil sekali oleh controller sebelum menu pertama. View boleh men-subscribe event
+     * dari {@code context.getEventBus()} (mis. untuk efek suara), tetapi tetap tidak boleh
+     * mengubah model.
+     */
+    default void observe(GameContext context) {
+        // default: tidak men-subscribe apa pun
+    }
+
     /** F09.1 - Tampilkan menu utama dan tunggu sampai pemain memilih opsi yang valid. */
     MenuOption showMainMenu();
 

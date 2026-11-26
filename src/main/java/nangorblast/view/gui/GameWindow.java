@@ -27,6 +27,7 @@ import org.slf4j.LoggerFactory;
 import nangorblast.view.BoardSnapshot;
 import nangorblast.view.MenuOption;
 import nangorblast.view.PauseOption;
+import nangorblast.view.audio.SoundPlayer;
 
 /**
  * Window utama: satu {@link JFrame} berisi {@link RetroCanvas} yang menampilkan salah satu
@@ -43,14 +44,19 @@ final class GameWindow {
 
     private final JFrame frame = new JFrame("Nangor Blast");
     private final RetroCanvas canvas = new RetroCanvas();
-    private final TitleScene titleScene = new TitleScene();
-    private final HelpScene helpScene = new HelpScene();
-    private final GameScene gameScene = new GameScene();
+    private final SoundPlayer audio;
+    private final TitleScene titleScene;
+    private final HelpScene helpScene;
+    private final GameScene gameScene;
     private final Set<Integer> heldKeys = new HashSet<>();
     private final KeyEventDispatcher dispatcher = this::dispatch;
     private KeyHandler keyHandler;
 
-    GameWindow() {
+    GameWindow(SoundPlayer audio) {
+        this.audio = audio;
+        this.titleScene = new TitleScene(audio);
+        this.helpScene = new HelpScene(audio);
+        this.gameScene = new GameScene(audio);
         frame.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
         frame.setContentPane(canvas);
         setIcons(Sprites.appIcons());
@@ -138,6 +144,13 @@ final class GameWindow {
         switch (e.getID()) {
             case KeyEvent.KEY_PRESSED -> {
                 boolean repeat = !heldKeys.add(e.getKeyCode());
+                // BX7 - M mematikan/menyalakan suara di layar mana pun
+                if (e.getKeyCode() == KeyEvent.VK_M) {
+                    if (!repeat) {
+                        canvas.setMuted(audio.toggleMute());
+                    }
+                    return true;
+                }
                 if (keyHandler != null) {
                     keyHandler.keyPressed(e, repeat);
                     canvas.repaint();

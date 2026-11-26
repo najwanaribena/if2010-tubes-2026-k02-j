@@ -14,6 +14,7 @@ import org.slf4j.LoggerFactory;
 
 import nangorblast.model.entity.Entity;
 import nangorblast.model.entity.Tickable;
+import nangorblast.model.event.GameEvent;
 import nangorblast.model.game.GameContext;
 import nangorblast.model.game.GameRules;
 import nangorblast.model.game.GameState;
@@ -144,6 +145,7 @@ public class GameLoop {
             context.incrementTick();
             if (context.getTickCount() % ticksPerSecond == 0 && context.getTimerSeconds() > 0) {
                 context.setTimerSeconds(context.getTimerSeconds() - 1);
+                context.getEventBus().publish(new GameEvent.TimerTicked(context.getTimerSeconds()));
             }
         });
     }

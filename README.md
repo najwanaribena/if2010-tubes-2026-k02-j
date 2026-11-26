@@ -44,13 +44,14 @@ make run
 | E | Switch bomb type |
 | Q | Detonate Remote Bomb |
 | P / Esc | Pause |
+| M | Mute / unmute |
 
 ## Pembagian Tugas
 
 | NIM | Nama | Fitur |
 |---|---|---|
 | 18225028 | Rafif Muhammad Ransi Anargya | F05.2, F05.3, B04, BX1, BX2 |
-| 18225086 | Najwan Aribena Pratama | F00, F08, F09, B01, B05, BX6 |
+| 18225086 | Najwan Aribena Pratama | F00, F08, F09, B01, B05, BX6, BX7 |
 | 18225090 | Aryangga Fadillah Arham | F00.3, F04, F06, F07, B03, BX4 |
 | 18225096 | Jennifer Victoria G. | F01, F02, F03, B02, BX3, BX5 |
 
@@ -80,4 +81,4 @@ make run
 | BX4 | Leaderboard | Not started |
 | BX5 | Easter Egg | Not started |
 | BX6 | Achievement | Not started |
-| BX7 | Sound Effect | Not started |
+| BX7 | Sound Effect | Done |
