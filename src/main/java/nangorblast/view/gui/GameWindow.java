@@ -16,6 +16,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 import javax.swing.JFrame;
 import javax.swing.SwingUtilities;
@@ -26,7 +27,10 @@ import org.slf4j.LoggerFactory;
 
 import nangorblast.model.achievement.Achievement;
 import nangorblast.model.achievement.AchievementStore;
+import nangorblast.model.map.GameMap;
 import nangorblast.view.BoardSnapshot;
+import nangorblast.view.MapChoice;
+import nangorblast.view.MapMakerActions;
 import nangorblast.view.MenuOption;
 import nangorblast.view.PauseOption;
 import nangorblast.view.audio.SoundPlayer;
@@ -51,6 +55,8 @@ final class GameWindow {
     private final HelpScene helpScene;
     private final GameScene gameScene;
     private final AchievementsScene achievementsScene;
+    private final MapSelectScene mapSelectScene;
+    private final MapMakerScene mapMakerScene;
     private final AchievementToast toast;
     private final Set<Integer> heldKeys = new HashSet<>();
     private final KeyEventDispatcher dispatcher = this::dispatch;
@@ -62,6 +68,8 @@ final class GameWindow {
         this.helpScene = new HelpScene(audio);
         this.gameScene = new GameScene(audio);
         this.achievementsScene = new AchievementsScene(audio);
+        this.mapSelectScene = new MapSelectScene(audio);
+        this.mapMakerScene = new MapMakerScene(audio);
         this.toast = new AchievementToast(audio, canvas::repaint);
         canvas.setToast(toast);
         frame.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
@@ -91,17 +99,37 @@ final class GameWindow {
     // ---- layar ----
 
     void showMainMenu(String error, Consumer<MenuOption> onChoose) {
+        canvas.setMouseHandler(null);
         setKeyHandler(titleScene.prepare(error, once(onChoose)));
         canvas.setScene(titleScene);
     }
 
+    void showMapSelect(GameMap defaultPreview, List<String> customMaps,
+                       Function<String, GameMap> customLoader, Consumer<MapChoice> onChoose) {
+        canvas.setMouseHandler(null);
+        setKeyHandler(mapSelectScene.prepare(defaultPreview, customMaps, customLoader, once(onChoose)));
+        canvas.setScene(mapSelectScene);
+    }
+
+    void showMapMaker(MapMakerActions actions, Runnable onExit) {
+        Consumer<Boolean> done = once(ignored -> {
+            canvas.setMouseHandler(null);
+            onExit.run();
+        });
+        setKeyHandler(mapMakerScene.prepare(actions, () -> done.accept(true)));
+        canvas.setMouseHandler(mapMakerScene.mouseHandler());
+        canvas.setScene(mapMakerScene);
+    }
+
     void showHowToPlay(Runnable onBack) {
+        canvas.setMouseHandler(null);
         Consumer<Boolean> done = once(ignored -> onBack.run());
         setKeyHandler(helpScene.prepare(() -> done.accept(true)));
         canvas.setScene(helpScene);
     }
 
     void showAchievements(AchievementStore.Snapshot progress, Consumer<Boolean> onDone) {
+        canvas.setMouseHandler(null);
         setKeyHandler(achievementsScene.prepare(progress, once(onDone)));
         canvas.setScene(achievementsScene);
     }
@@ -113,6 +141,7 @@ final class GameWindow {
     }
 
     void showGame() {
+        canvas.setMouseHandler(null);
         gameScene.hideOverlay();
         canvas.setScene(gameScene);
     }
@@ -162,8 +191,8 @@ final class GameWindow {
         switch (e.getID()) {
             case KeyEvent.KEY_PRESSED -> {
                 boolean repeat = !heldKeys.add(e.getKeyCode());
-                // BX7 - M mematikan/menyalakan suara di layar mana pun
-                if (e.getKeyCode() == KeyEvent.VK_M) {
+                // BX7 - M mematikan/menyalakan suara di layar mana pun kecuali saat mengetik teks
+                if (e.getKeyCode() == KeyEvent.VK_M && (keyHandler == null || !keyHandler.handlesTextInput())) {
                     if (!repeat) {
                         canvas.setMuted(audio.toggleMute());
                     }

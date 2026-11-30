@@ -1,5 +1,10 @@
 package nangorblast.controller;
 
+import java.io.IOException;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -10,11 +15,16 @@ import nangorblast.model.game.GameContext;
 import nangorblast.model.game.GameInitializer;
 import nangorblast.model.game.GameState;
 import nangorblast.model.game.ScoreManager;
+import nangorblast.model.map.CustomMapStore;
 import nangorblast.model.map.GameMap;
 import nangorblast.model.map.InvalidMapException;
+import nangorblast.model.map.MapDraft;
+import nangorblast.model.map.RandomMapGenerator;
 import nangorblast.util.GameConfig;
 import nangorblast.view.GameView;
 import nangorblast.view.InputSource;
+import nangorblast.view.MapChoice;
+import nangorblast.view.MapMakerActions;
 import nangorblast.view.UserInterface;
 
 /**
@@ -35,14 +45,23 @@ public class GameController {
     private final GameInitializer initializer;
     private final ScoreManager scoreManager;
     private final AchievementStore achievements;
+    private final CustomMapStore customMapStore;
+    private final RandomMapGenerator randomMapGenerator;
 
     public GameController(GameConfig config, UserInterface ui) {
         this(config, ui, AchievementStore.load(AchievementStore.DEFAULT_PATH));
     }
 
     public GameController(GameConfig config, UserInterface ui, AchievementStore achievements) {
+        this(config, ui, achievements, new CustomMapStore(config.customMapsDir()), new RandomMapGenerator());
+    }
+
+    public GameController(GameConfig config, UserInterface ui, AchievementStore achievements,
+                          CustomMapStore customMapStore, RandomMapGenerator randomMapGenerator) {
         this.config = config;
         this.achievements = achievements;
+        this.customMapStore = Objects.requireNonNull(customMapStore, "customMapStore tidak boleh null");
+        this.randomMapGenerator = Objects.requireNonNull(randomMapGenerator, "randomMapGenerator tidak boleh null");
         this.view = ui.view();
         this.input = ui.input();
         this.initializer = new GameInitializer(config.timerSeconds(), config.ticksPerSecond());
@@ -58,6 +77,7 @@ public class GameController {
             context.write(() -> context.setGameState(GameState.MENU));
             switch (view.showMainMenu()) {
                 case START_GAME -> startGame();
+                case MAP_MAKER -> openMapMaker();
                 case HOW_TO_PLAY -> view.showHowToPlay();
                 case ACHIEVEMENTS -> showAchievements();
                 case EXIT -> {
@@ -69,6 +89,47 @@ public class GameController {
         }
     }
 
+    /** B03 - Membuka editor Map Maker untuk membuat, mengedit, memvalidasi, dan menyimpan map. */
+    private void openMapMaker() {
+        MapMakerActions actions = new MapMakerActions() {
+            @Override
+            public GameMap loadDefaultMap() throws InvalidMapException {
+                return GameMap.load(config.mapPath());
+            }
+
+            @Override
+            public List<String> listCustomMaps() {
+                return customMapStore.listNames();
+            }
+
+            @Override
+            public GameMap loadCustomMap(String name) throws InvalidMapException {
+                return customMapStore.load(name);
+            }
+
+            @Override
+            public String saveCustomMap(String name, GameMap map) throws InvalidMapException, IOException {
+                return customMapStore.save(name, map).name();
+            }
+
+            @Override
+            public boolean deleteCustomMap(String name) throws InvalidMapException, IOException {
+                return customMapStore.delete(name);
+            }
+
+            @Override
+            public GameMap generateRandomMap() {
+                return randomMapGenerator.generate();
+            }
+
+            @Override
+            public Optional<String> validate(MapDraft draft) {
+                return draft.validate();
+            }
+        };
+        view.showMapMaker(actions);
+    }
+
     /** BX6 - Layar Achievements; tampil lagi setelah reset supaya pemain melihat hasilnya. */
     private void showAchievements() {
         while (view.showAchievements(achievements.snapshot())) {
@@ -77,10 +138,15 @@ public class GameController {
         }
     }
 
-    /** F09.1.2 - Start Game: inisialisasi (F00) lalu jalankan permainan. */
+    /** F09.1.2 &amp; B03 - Start Game: pilih sumber map (default, custom, random), inisialisasi (F00), lalu mainkan. */
     private void startGame() {
+        GameMap defaultPreview = loadDefaultPreviewSafe();
+        MapChoice choice = view.showMapSelect(defaultPreview, customMapStore.listNames(), this::loadCustomPreviewSafe);
+        if (choice instanceof MapChoice.Back) {
+            return;
+        }
         try {
-            GameMap map = GameMap.load(config.mapPath());
+            GameMap map = resolveMap(choice);
             initializer.initialize(context, map);
         } catch (InvalidMapException e) {
             // F00.3 poin 7: tampilkan pesan kesalahan, permainan tidak dimulai
@@ -89,6 +155,34 @@ public class GameController {
             return;
         }
         playSession();
+    }
+
+    private GameMap resolveMap(MapChoice choice) throws InvalidMapException {
+        if (choice instanceof MapChoice.Custom(String name)) {
+            log.info("Memuat map custom '{}'", name);
+            return customMapStore.load(name);
+        }
+        if (choice instanceof MapChoice.Random) {
+            log.info("Menghasilkan map acak Green Garden");
+            return randomMapGenerator.generate();
+        }
+        return GameMap.load(config.mapPath());
+    }
+
+    private GameMap loadDefaultPreviewSafe() {
+        try {
+            return GameMap.load(config.mapPath());
+        } catch (InvalidMapException e) {
+            return null;
+        }
+    }
+
+    private GameMap loadCustomPreviewSafe(String name) {
+        try {
+            return customMapStore.load(name);
+        } catch (InvalidMapException e) {
+            return null;
+        }
     }
 
     /** F09.3 - Menjalankan game loop sampai pemain kembali ke menu utama. */

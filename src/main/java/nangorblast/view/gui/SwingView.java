@@ -1,9 +1,11 @@
 package nangorblast.view.gui;
 
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 import javax.swing.SwingUtilities;
 
@@ -14,8 +16,11 @@ import nangorblast.model.achievement.AchievementStore;
 import nangorblast.model.event.GameEvent;
 import nangorblast.model.game.GameContext;
 import nangorblast.model.game.GameState;
+import nangorblast.model.map.GameMap;
 import nangorblast.view.BoardSnapshot;
 import nangorblast.view.GameView;
+import nangorblast.view.MapChoice;
+import nangorblast.view.MapMakerActions;
 import nangorblast.view.MenuOption;
 import nangorblast.view.PauseOption;
 import nangorblast.view.audio.GameSounds;
@@ -65,6 +70,17 @@ public final class SwingView implements GameView {
         String error = pendingError;
         pendingError = null;
         return await(done -> window.showMainMenu(error, done));
+    }
+
+    @Override
+    public MapChoice showMapSelect(GameMap defaultMapPreview, List<String> customMaps,
+                                   Function<String, GameMap> customMapPreview) {
+        return await(done -> window.showMapSelect(defaultMapPreview, customMaps, customMapPreview, done));
+    }
+
+    @Override
+    public void showMapMaker(MapMakerActions actions) {
+        await(done -> window.showMapMaker(actions, () -> done.accept(Boolean.TRUE)));
     }
 
     @Override
