@@ -57,7 +57,8 @@ public class GameController {
         while (true) {
             context.write(() -> context.setGameState(GameState.MENU));
             switch (view.showMainMenu()) {
-                case START_GAME -> startGame();
+                case START_GAME -> startGame(1);
+                case START_2P -> startGame(2);
                 case HOW_TO_PLAY -> view.showHowToPlay();
                 case ACHIEVEMENTS -> showAchievements();
                 case EXIT -> {
@@ -77,8 +78,13 @@ public class GameController {
         }
     }
 
-    /** F09.1.2 - Start Game: inisialisasi (F00) lalu jalankan permainan. */
-    private void startGame() {
+    /**
+     * F09.1.2 - Start Game: inisialisasi (F00) lalu jalankan permainan.
+     *
+     * @param players jumlah pemain, 1 atau 2 (B04 Local Multiplayer)
+     */
+    private void startGame(int players) {
+        initializer.setPlayerCount(players);
         try {
             GameMap map = GameMap.load(config.mapPath());
             initializer.initialize(context, map);

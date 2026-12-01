@@ -94,10 +94,13 @@ final class GameScene implements RetroCanvas.Scene {
         List<PlayerStatus> players = s.players();
         StringBuilder lives = new StringBuilder("LIVES");
         StringBuilder bombs = new StringBuilder("BOMB");
+        boolean coop = players.size() > 1;
         for (PlayerStatus player : players) {
-            String prefix = players.size() > 1 ? " P" + player.id() + " " : " ";
+            String prefix = coop ? " P" + player.id() + " " : " ";
             lives.append(prefix).append(player.lives());
-            bombs.append(prefix).append(player.selectedBomb());
+            // B04: dua nama bomb penuh tidak muat di status bar, jadi cukup huruf pertama (N/P/R)
+            String bomb = player.selectedBomb().name();
+            bombs.append(prefix).append(coop ? bomb.substring(0, 1) : bomb);
         }
         p.textRight(lives.toString(), RIGHT, 18, Palette.WHITE);
         p.text(bombs.toString(), LEFT, 32, Palette.YELLOW);

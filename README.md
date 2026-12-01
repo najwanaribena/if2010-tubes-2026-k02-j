@@ -37,14 +37,18 @@ make run
 
 ## Controls
 
-| Key | Action |
-|---|---|
-| W A S D | Move |
-| Space / B | Place bomb |
-| E | Switch bomb type |
-| Q | Detonate Remote Bomb |
-| P / Esc | Pause |
-| M | Mute / unmute |
+| Action | Player 1 | Player 2 (2 PLAYER) |
+|---|---|---|
+| Move | W A S D | Arrow keys |
+| Place bomb | Space / B | Enter |
+| Switch bomb type | E | Right Shift |
+| Detonate Remote Bomb | Q | Right Ctrl |
+| Pause | P / Esc | P / Esc |
+| Mute / unmute | M | M |
+
+Pilih **2 PLAYER** di menu utama untuk mode co-op (B04). Kedua pemain bermain di map yang sama,
+nyawa dan Power-Up dihitung per pemain, sedangkan skor dan timer dipakai bersama. Permainan
+menang jika Boss sudah dikalahkan dan minimal satu pemain yang masih hidup mencapai pintu keluar.
 
 ## Pembagian Tugas
 
@@ -73,7 +77,7 @@ make run
 | B01 | GUI | Done |
 | B02 | Bomb Kick | Not started |
 | B03 | Map Maker | Not started |
-| B04 | Local Multiplayer | Not started |
+| B04 | Local Multiplayer | Done |
 | B05 | Design Pattern | Done |
 | BX1 | Extra Power-Up | Not started |
 | BX2 | Difficulty Level | Not started |

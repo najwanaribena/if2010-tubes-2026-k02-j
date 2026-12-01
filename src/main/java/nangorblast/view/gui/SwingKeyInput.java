@@ -86,7 +86,7 @@ public final class SwingKeyInput implements InputSource, KeyHandler {
 
     @Override
     public void keyPressed(KeyEvent e, boolean repeat) {
-        Optional<PlayerCommand> found = bindings.lookup(e.getKeyCode());
+        Optional<PlayerCommand> found = bindings.lookup(e.getKeyCode(), e.getKeyLocation());
         if (found.isEmpty() || repeat) {
             return;
         }
@@ -102,7 +102,7 @@ public final class SwingKeyInput implements InputSource, KeyHandler {
 
     @Override
     public void keyReleased(KeyEvent e) {
-        bindings.lookup(e.getKeyCode()).ifPresent(command -> {
+        bindings.lookup(e.getKeyCode(), e.getKeyLocation()).ifPresent(command -> {
             synchronized (this) {
                 heldMoves.remove(command);
             }

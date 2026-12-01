@@ -7,7 +7,7 @@ import nangorblast.model.entity.Direction;
 import nangorblast.view.MenuOption;
 import nangorblast.view.audio.SoundPlayer;
 
-/** F09.1 - Menu utama: Start Game, How to Play, Achievements (BX6), Exit. */
+/** F09.1 - Menu utama: 1 Player, 2 Player (B04), How to Play, Achievements (BX6), Exit. */
 final class TitleScene implements RetroCanvas.Scene {
 
     private static final int MAX_MESSAGE_CHARS = 40;
@@ -17,7 +17,7 @@ final class TitleScene implements RetroCanvas.Scene {
     private final Menu menu;
 
     TitleScene(SoundPlayer audio) {
-        menu = new Menu(List.of("START GAME", "HOW TO PLAY", "ACHIEVEMENTS", "EXIT"),
+        menu = new Menu(List.of("1 PLAYER", "2 PLAYER", "HOW TO PLAY", "ACHIEVEMENTS", "EXIT"),
                 index -> onChoose.accept(MenuOption.values()[index]), null, text -> message = text, audio);
     }
 
@@ -45,7 +45,7 @@ final class TitleScene implements RetroCanvas.Scene {
         menu.draw(p, 126);
 
         if (message != null) {
-            int y = 190;
+            int y = 200;
             for (String line : Pixels.wrap(message.toUpperCase(), MAX_MESSAGE_CHARS)) {
                 p.textCentered(line, y, Palette.RED, 1);
                 y += BitmapFont.LINE_HEIGHT;
