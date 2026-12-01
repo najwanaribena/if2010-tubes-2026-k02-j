@@ -29,8 +29,20 @@ import nangorblast.model.powerup.PowerUp;
 /**
  * F01 - Player.
  *
- * <p>Atribut sesuai F01.1. {@code id} dipakai untuk membedakan player 1 dan player 2
- * (persiapan bonus B04 Local Multiplayer).
+ * <p><b>Penjelasan sederhana:</b> class ini adalah "Deeper", tokoh yang digerakkan pemain.
+ * Di sini diatur semua yang bisa dilakukan Player: berjalan (F01.2.1), kehilangan nyawa dan
+ * muncul kembali (F01.2.2 &amp; F01.2.4), memasang/mengganti/meledakkan bomb (F01.2.5 &amp; F02.3),
+ * menendang bomb (bonus B02), serta menerima efek Power-Up (F06).
+ *
+ *<p><b>Kesesuaian dengan spesifikasi F01.1</b> (atribut wajib):
+ * position &amp; active (diwarisi dari {@link Entity}), direction, lives, bombCapacity,
+ * activeBombs, blastRange, speed, invulnerable, remoteUnlocked. Semuanya ada di bawah.
+ * Nilai awal sesuai spesifikasi: 3 nyawa, kapasitas bomb 1, jangkauan ledakan 1 tile;
+ * maksimum 5 nyawa, kapasitas 3, jangkauan 5 tile.
+ *
+ *<p>Atribut sesuai F01.1. {@code id} dipakai untuk membedakan player 1 dan player 2
+ * (persiapan bonus B04 Local Multiplayer). {@code character} adalah karakter pilihan pemain
+ * (bonus BX3); karakter hanya mengubah kecepatan awal dan kemampuan menendang bomb.
  *
  * <p>PENTING: {@link #reset()} hanya untuk RESTART (F00.4) karena mengembalikan semua stat.
  * Respawn setelah kehilangan nyawa (F01.2.4) TIDAK boleh memanggil reset(), sebab efek
@@ -59,11 +71,24 @@ public class Player extends Entity implements Damageable {
     public static final int INITIAL_BLAST_RANGE = 1;
     /** Batas maksimum jarak ledakan bomb, dihitung dalam tile. */
     public static final int MAX_BLAST_RANGE = 5;
-    /** Kecepatan awal Player, sebagai pengali dari {@link #BASE_MOVE_SECONDS}. */
+    /**
+     * Kecepatan awal Player standar (karakter DEEPER), sebagai pengali dari
+     * {@link #BASE_MOVE_SECONDS}. Karakter lain (BX3) bisa punya kecepatan awal berbeda.
+     */
     public static final double INITIAL_SPEED = 1.0;
 
-    /** F06.2 Speed Up: +50% per Power-Up, maksimum +100% dari kecepatan awal. */
+    /**
+     * F06.2 Speed Up: +50% per Power-Up, maksimum +100% dari kecepatan awal.
+     * Konstanta ini adalah batas untuk karakter standar (1.0 x 2 = 2.0); untuk karakter
+     * lain batasnya dihitung oleh {@link #getMaxSpeed()}.
+     */
     public static final double MAX_SPEED = 2.0;
+
+    /** Pengali batas kecepatan: kecepatan maksimum = 2 x kecepatan awal (+100%). */
+    private static final double MAX_SPEED_MULTIPLIER = 2.0;
+
+    /** Tambahan kecepatan setiap Speed Up: 50% dari kecepatan awal. */
+    private static final double SPEED_UP_FRACTION = 0.5;
 
     // ---- Konfigurasi waktu ----
     /**
@@ -88,6 +113,13 @@ public class Player extends Entity implements Damageable {
     // ---- Atribut Player ----
     /** Identitas Player untuk membedakan Player 1 dan Player 2. */
     private final int id;
+    /**
+     * BX3 - Karakter yang dipilih pemain. Diisi sebelum resetStats() dipanggil (field
+     * initializer berjalan lebih dulu daripada isi constructor), dan TIDAK direset saat
+     * restart supaya pemain tidak perlu memilih ulang.
+     */
+    private PlayerCharacter character = PlayerCharacter.defaultCharacter();
+    
     /** Jumlah tick dalam satu detik, dipakai untuk mengubah durasi detik menjadi tick. */
     private int ticksPerSecond = DEFAULT_TICKS_PER_SECOND;
     /** Arah terakhir yang dihadapi Player. */
@@ -184,25 +216,58 @@ public class Player extends Entity implements Damageable {
      */
     private void resetStats() {
         direction = Direction.DOWN;
+        // F01.1: mulai dengan 3 nyawa, kapasitas bomb 1, jangkauan ledakan 1 tile.
         lives = INITIAL_LIVES;
         bombCapacity = INITIAL_BOMB_CAPACITY;
         activeBombs = 0;
         blastRange = INITIAL_BLAST_RANGE;
-        speed = INITIAL_SPEED;
+        // BX3: kecepatan awal mengikuti karakter (DEEPER = 1.0 = standar).
+        speed = character.getBaseSpeed();
         invulnerable = false;
         invulnerableUntilTick = 0L;
         nextMoveTick = 0L;
         hasMoved = false;
         remoteUnlocked = false;
+        // F02.3 poin 1: Normal Bomb adalah jenis bomb default saat permainan dimulai.
         selectedBombType = BombType.NORMAL;
         lastContext = null;
         explosionsTaken.clear();
     }
 
+    /**
+     * BX3 - Memasang karakter pilihan pemain.
+     *
+     * <p>Dipanggil satu kali oleh GameInitializer tepat setelah Player dibuat (sebelum
+     * permainan berjalan), sehingga kecepatan langsung disesuaikan dengan karakter.
+     *
+     * @param character karakter yang dipilih; null berarti karakter standar
+     */
+    public void setCharacter(PlayerCharacter character) {
+        this.character = character == null ? PlayerCharacter.defaultCharacter() : character;
+        this.speed = this.character.getBaseSpeed();
+        log.info("Player {} memakai karakter {}", id, this.character);
+    }
+
+    /** BX3 - Karakter yang sedang dipakai Player. */
+    public PlayerCharacter getCharacter() {
+        return character;
+    }
+    
     // ---- aksi player (dipanggil dari Command) ----
 
     /**
      * F01.2.1 - Menggerakkan Player satu tile ke arah tertentu.
+     *
+     *<p><b>Sesuai spesifikasi:</b>
+     * <ul>
+     *   <li>F01.2.1 poin 1 - bisa bergerak ke atas/bawah/kiri/kanan (WASD) secara real-time.</li>
+     *   <li>F01.2.1 poin 2 - tidak bisa menembus block, enemy, bomb aktif, atau batas map.</li>
+     *   <li>F01.2.1 poin 3 - jarak waktu antarlangkah mengikuti {@code speed}.</li>
+     *   <li>F01.2.5 poin 2 - boleh meninggalkan tile bomb, tapi tidak boleh masuk lagi.</li>
+     *   <li>F06.3 poin 1 - Power-Up diambil saat Player masuk ke tile-nya.</li>
+     *   <li>B02 Bomb Kick - jika tile tujuan berisi bomb dan karakter bisa menendang,
+     *       bomb ditendang ke arah gerakan. Player sendiri tetap di tempat.</li>
+     * </ul>
      *
      * Sebelum bergerak, method ini memeriksa apakah:
      * - Player masih aktif dan memiliki nyawa.
@@ -271,12 +336,22 @@ public class Player extends Entity implements Damageable {
             return false;
         }
 
-        // Player tidak dapat memasuki tile yang masih ditempati bomb aktif.
-        boolean blockedByBomb = context.getBombs().stream()
-                .anyMatch(bomb -> bomb.isActive()
-                        && bomb.getPosition().equals(next));
+        // F01.2.5 poin 2: Player tidak dapat memasuki tile yang masih ditempati bomb aktif.
+        Bomb bombAhead = context.getBombs().stream()
+                .filter(bomb -> bomb.isActive() && bomb.getPosition().equals(next))
+                .findFirst()
+                .orElse(null);
 
-        if (blockedByBomb) {
+        if (bombAhead != null) {
+            // B02 Bomb Kick: bukannya diam saja, Player menendang bomb di depannya.
+            // Player TETAP tidak masuk ke tile bomb (aturan F01.2.5 poin 2 tetap dipatuhi);
+            // yang berpindah hanya bombnya.
+            if (tryKick(bombAhead, dir, context)) {
+                // Tendangan memakai "jatah langkah", supaya menahan tombol tidak
+                // menendang berkali-kali dalam satu kedipan mata.
+                hasMoved = true;
+                nextMoveTick = currentTick + movementInterval;
+            }
             return false;
         }
 
@@ -322,6 +397,30 @@ public class Player extends Entity implements Damageable {
     }
 
     /**
+     * B02 - Bomb Kick: menendang bomb yang ada tepat di depan Player.
+     *
+     * <p><b>Cara kerja:</b> pemain cukup berjalan ke arah bomb. Kalau
+     * karakternya bisa menendang, bomb akan meluncur lurus ke arah itu sampai menabrak
+     * sesuatu. Selama meluncur, sumbu bomb (fuse) tetap berjalan seperti biasa, jadi bomb
+     * bisa meledak di tengah jalan. Perpindahan bombnya sendiri diatur oleh
+     * {@link Bomb#kick(Direction, int, GameContext)} dan {@link Bomb#tick(GameContext)}.
+     *
+     * @return true jika bomb berhasil ditendang
+     */
+    private boolean tryKick(Bomb bomb, Direction dir, GameContext context) {
+        // BX3: tidak semua karakter bisa menendang (contoh: MEBEL tidak bisa).
+        if (!character.canKickBombs()) {
+            return false;
+        }
+        boolean kicked = bomb.kick(dir, character.getKickStepTicks(), context);
+        if (kicked) {
+            log.info("Player {} menendang {} ke arah {}", id, bomb.getType(), dir);
+            context.getEventBus().publish(new GameEvent.BombKicked(bomb, this, dir));
+        }
+        return kicked;
+    }
+
+    /**
      * F02.3.1 - Memasang bomb pada posisi Player saat ini.
      *
      * Bomb yang dibuat bergantung pada jenis bomb yang sedang dipilih:
@@ -332,6 +431,15 @@ public class Player extends Entity implements Damageable {
      * Sebelum memasang bomb, method ini memastikan Player masih hidup,
      * kapasitas bomb tersedia, jenis bomb dapat digunakan, dan tile
      * tempat pemasangan tidak ditempati block atau bomb aktif.
+     *
+     * <p><b>Sesuai spesifikasi:</b>
+     * <ul>
+     *   <li>F01.2.5 poin 1 - bomb dipasang di tile tempat Player berdiri, jika kapasitas masih ada.</li>
+     *   <li>F01.2.5 poin 5 &amp; F02.2.3 poin 1 - Remote Bomb hanya bisa dipakai setelah punya Remote Detonator.</li>
+     *   <li>F02.3 poin 5 - hanya di tile yang bisa dilalui dan belum ada bomb aktif lain.</li>
+     *   <li>F02.2.2 poin 8 &amp; F02.2.3 poin 6 - setiap bomb (jenis apa pun) memakai 1 kapasitas.</li>
+     *   <li>F02.3.1 - Output: bomb muncul di tile Player dan kapasitas berkurang satu.</li>
+     * </ul>
      *
      * @param context kondisi game saat ini
      * @return true jika bomb berhasil dipasang
@@ -422,6 +530,12 @@ public class Player extends Entity implements Damageable {
      * NORMAL -> PUMPED -> NORMAL.
      *
      * Pergantian jenis bomb tidak memengaruhi bomb yang sudah terpasang.
+     *
+     * <p><b>Sesuai spesifikasi:</b> F02.3.2 (tombol E memilih Pumped Bomb), F02.2.1 poin 2
+     * (Normal Bomb bisa dipilih lagi kapan saja), F02.3 poin 2 (pilihan berlaku untuk
+     * pemasangan berikutnya sampai diganti/restart), F02.3 poin 4 (bomb yang sudah terpasang
+     * tidak ikut berubah, karena jenisnya sudah "terkunci" saat objek bomb dibuat).
+     * Jenis yang dipilih ditampilkan di layar (F02.3 poin 3) oleh GameScene.
      */
     public void switchBombType() {
         if (selectedBombType == BombType.NORMAL) {
@@ -443,6 +557,9 @@ public class Player extends Entity implements Damageable {
      * Method ini mencari semua bomb yang masih aktif, dimiliki oleh Player
      * yang memanggil method ini, dan memiliki jenis REMOTE.
      * Setiap bomb yang memenuhi kondisi tersebut akan diperintahkan meledak.
+     *
+     * <p><b>Sesuai spesifikasi F02.3.3:</b> tombol Q memicu SELURUH Remote Bomb aktif milik
+     * Player ini (bomb milik Player lain tidak ikut). Gagal jika tidak ada Remote Bomb aktif.
      *
      * @param context kondisi game saat ini
      * @return true jika setidaknya satu Remote Bomb berhasil diledakkan
@@ -519,6 +636,11 @@ public class Player extends Entity implements Damageable {
      *
      * Efek Power-Up tidak dihapus ketika respawn.
      *
+     ** <p><b>Sesuai spesifikasi:</b> F01.2.2 poin 1 (kehilangan 1 nyawa), poin 3 (kebal saat
+     * invulnerable), poin 4 &amp; F01.2.4 (respawn di titik spawn + kebal 1,5 detik),
+     * poin 5 (nyawa habis = Player kalah, GameRules lalu menetapkan LOSE),
+     * F06.3 poin 5 (Power-Up tidak hilang saat kehilangan nyawa).
+     *
      * @param source sumber damage
      * @param context kondisi game saat damage diterima
      * @return true jika damage berhasil diterapkan
@@ -582,6 +704,10 @@ public class Player extends Entity implements Damageable {
      * Sebelum memberikan damage, method ini memeriksa apakah Explosion
      * tersebut sudah pernah memberikan damage kepada Player.
      * Identitas Explosion disimpan agar satu ledakan hanya dihitung sekali.
+     *
+     * <p><b>Sesuai spesifikasi:</b> F01.2.2 poin 2 (tidak kena damage berulang dari
+     * aktivasi yang sama walau tetap berdiri di area ledakan) dan F03.2 poin 4 (bomb milik
+     * sendiri tetap melukai, kecuali sedang invulnerable).
      *
      * @param explosion objek ledakan yang mengenai Player
      * @param context kondisi game saat ledakan terjadi
@@ -672,6 +798,7 @@ public class Player extends Entity implements Damageable {
      * - Tidak ditempati Player lain.
      *
      * Jika spawn terhalang, BFS akan mencari tile kosong terdekat.
+     * Ini adalah aturan F01.2.4 poin 3.
      *
      * @param context kondisi game saat respawn
      * @return posisi yang dapat digunakan untuk respawn
