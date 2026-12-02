@@ -11,6 +11,7 @@ import nangorblast.model.enemy.NormalEnemy;
 import nangorblast.model.entity.Position;
 import nangorblast.model.event.GameEvent;
 import nangorblast.model.map.GameMap;
+import nangorblast.model.player.PlayerCharacter;
 import nangorblast.model.map.InvalidMapException;
 import nangorblast.model.map.MapValidator;
 
