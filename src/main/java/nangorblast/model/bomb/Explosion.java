@@ -26,6 +26,32 @@ import nangorblast.model.player.Player;
  * menghalangi ledakan atau mencapai batas map.
  *
  * Tile tempat block berada tidak termasuk area yang terkena ledakan.
+ *
+ * <p><b>Penjelasan sederhana:</b> Explosion adalah "api" yang muncul setelah bomb meledak.
+ * Api ini menyala 0,5 detik dalam bentuk tanda tambah (+). Siapa pun yang berdiri di api
+ * akan terluka, block tertentu hancur, dan bomb lain yang terkena ikut meledak.
+ *
+ * <p><b>Kesesuaian dengan spesifikasi F03.1</b> (atribut wajib): position (pusat ledakan,
+ * dari {@link Entity}), blastRange, duration ({@code remainingTicks}), owner, active.
+ *
+ * <p><b>Peta aturan F03.2 ke kode:</b>
+ * <ul>
+ *   <li>poin 1 - durasi 0,5 detik, menyebar atas/bawah/kiri/kanan + tengah:
+ *       {@link #tick} dan {@link #calculateAffectedTiles}.</li>
+ *   <li>poin 2 &amp; 7 - berhenti di Indestructible Block, tile block-nya tidak ikut terbakar.</li>
+ *   <li>poin 3 - mengenai player, Normal Enemy, Boss, dan bomb aktif; Power-Up TIDAK
+ *       terkena (Power-Up tidak pernah diperiksa di sini).</li>
+ *   <li>poin 4 - pemilik bomb tetap terluka oleh bomb sendiri, kecuali invulnerable
+ *       (dicek di Player.hitByExplosion).</li>
+ *   <li>poin 5 - Normal Enemy selalu kena, Boss hanya saat rentan (Enemy/BossEnemy.hitByExplosion).</li>
+ *   <li>poin 6 - chain reaction dibatasi; lihat penjelasan di {@link #applyExplosionEffects}.</li>
+ *   <li>poin 8 &amp; 9 - Destructible Block hancur, api berhenti di situ, dan tile-nya tidak
+ *       ikut terbakar (setelah hancur tile bisa dilalui).</li>
+ *   <li>poin 10 &amp; 11 - Reinforced Block menghentikan api semua jenis bomb, tapi hanya
+ *       hancur oleh Pumped Bomb.</li>
+ *   <li>poin 12-14 - Gate, Water Tile, dan Ice Tile tidak ada di map Green Garden (map
+ *       kelompok kami), jadi tidak ada tile lingkungan yang mengubah penyebaran api.</li>
+ * </ul>
  */
 public class Explosion extends Entity implements Tickable {
 
@@ -209,6 +235,11 @@ public class Explosion extends Entity implements Tickable {
 
                 if (blockingBlock != null) {
 
+                    // F03.2 poin 2, 7, 8, 9, 10, 11 - block selalu menghentikan api.
+                    // Indestructible: tidak hancur. Destructible: hancur. Reinforced: hancur
+                    // hanya jika sourceType == PUMPED. Ketiganya: tile block TIDAK ikut
+                    // terbakar, karena `break` di bawah terjadi sebelum affectedTiles.add().
+                    //
                     // Menyimpan kondisi block sebelum terkena ledakan.
                     // Hal ini penting karena block bisa hancur setelah menerima ledakan.
                     boolean stopsExplosion = blockingBlock.stopsExplosion();
@@ -238,7 +269,8 @@ public class Explosion extends Entity implements Tickable {
      */
     private void applyExplosionEffects(GameContext context) {
 
-        // Memberikan damage kepada Player yang berada di area ledakan.
+        // F03.2 poin 3 & 4: Player yang berada di area ledakan terluka,
+        // termasuk pemilik bombnya sendiri.
         hitPlayersInArea(context);
 
         // Memeriksa seluruh Enemy dan Boss yang ada di dalam game.
@@ -252,15 +284,26 @@ public class Explosion extends Entity implements Tickable {
             // Memeriksa apakah posisi Enemy termasuk area ledakan.
             if (affectedTiles.contains(enemy.getPosition())) {
 
-                // Memberikan damage kepada Enemy atau Boss.
+                // F03.2 poin 5: Normal Enemy selalu kena; Boss hanya jika sedang rentan
+                // (aturan rentan diperiksa di dalam BossEnemy, bukan di sini).
                 enemy.hitByExplosion(this, context);
             }
         }
 
-        // Chain reaction:
+        // Chain reaction (F02.3 poin 7 & F03.2 poin 6):
         // Bomb lain yang berada di area ledakan akan langsung dipicu.
         // List.copyOf digunakan agar daftar bomb dapat diperiksa dengan aman
         // meskipun ada bomb yang berubah status saat proses berlangsung.
+        //
+        // Kenapa rantai ledakan tidak bisa membuat game macet (F03.2 poin 6)?
+        // 1. Setiap bomb hanya bisa meledak SEKALI (penanda `detonated` di Bomb.detonate),
+        //    jadi rantai tidak bisa berputar-putar tanpa akhir.
+        // 2. Jumlah bomb terbatas oleh bombCapacity (maks. 3 per player), jadi panjang
+        //    rantai paling banyak sebanyak jumlah bomb di map.
+        // 3. Bomb yang terpicu tidak langsung memproses ledakannya di sini (tidak rekursif).
+        //    Explosion barunya hanya dimasukkan ke daftar dan diproses pada tick berikutnya
+        //    oleh thread bomb-map-loop. Satu tick hanya memproses satu "lapis" rantai,
+        //    sehingga tidak ada pemanggilan berlapis yang bisa membuat program hang.
         for (Bomb bomb : List.copyOf(context.getBombs())) {
 
             // Melewati bomb yang null atau sudah tidak aktif.

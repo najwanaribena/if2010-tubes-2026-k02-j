@@ -7,6 +7,7 @@ import nangorblast.model.achievement.AchievementStore;
 import nangorblast.model.game.GameContext;
 import nangorblast.model.game.GameState;
 import nangorblast.model.map.GameMap;
+import nangorblast.model.player.PlayerCharacter;
 
 /**
  * Kontrak tampilan (bagian "View" dari MVC). Implementasi: {@code SwingView}; test memakai view palsu.
@@ -28,6 +29,15 @@ public interface GameView extends AutoCloseable {
 
     /** F09.1 - Tampilkan menu utama dan tunggu sampai pemain memilih opsi yang valid. */
     MenuOption showMainMenu();
+
+    /**
+     * BX3 - Tampilkan layar pilih karakter setelah Start Game.
+     *
+     * @return karakter yang dipilih, atau null jika pemain membatalkan (kembali ke menu)
+     */
+    default PlayerCharacter showCharacterSelect() {
+        return PlayerCharacter.defaultCharacter();
+    }
 
     /**
      * B03 - Tampilkan layar pemilihan map sebelum memulai permainan (default, custom, atau random).

@@ -11,6 +11,10 @@ import nangorblast.model.player.Player;
  *
  * Fuse Normal Bomb berlangsung selama 3 detik.
  * Jarak ledakannya mengikuti blastRange milik Player yang memasangnya.
+ *
+ * <p><b>Sesuai spesifikasi F02.2.1:</b> jenis bomb default saat permainan dimulai, bisa
+ * dipilih lagi kapan saja, meledak 3 detik setelah dipasang, jangkauan = blastRange Player.
+ * Di layar digambar sebagai bomb hitam berhuruf "N" (F02.3 poin 10).
  */
 public class NormalBomb extends Bomb {
 

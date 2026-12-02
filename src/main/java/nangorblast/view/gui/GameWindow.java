@@ -28,6 +28,7 @@ import org.slf4j.LoggerFactory;
 import nangorblast.model.achievement.Achievement;
 import nangorblast.model.achievement.AchievementStore;
 import nangorblast.model.map.GameMap;
+import nangorblast.model.player.PlayerCharacter;
 import nangorblast.view.BoardSnapshot;
 import nangorblast.view.MapChoice;
 import nangorblast.view.MapMakerActions;
@@ -52,6 +53,7 @@ final class GameWindow {
     private final RetroCanvas canvas = new RetroCanvas();
     private final SoundPlayer audio;
     private final TitleScene titleScene;
+    private final CharacterSelectScene characterScene;
     private final HelpScene helpScene;
     private final GameScene gameScene;
     private final AchievementsScene achievementsScene;
@@ -61,10 +63,16 @@ final class GameWindow {
     private final Set<Integer> heldKeys = new HashSet<>();
     private final KeyEventDispatcher dispatcher = this::dispatch;
     private KeyHandler keyHandler;
+    /**
+     * BX5 - true setelah Konami Code dimasukkan di menu utama. Berlaku selama program
+     * berjalan (tidak disimpan ke file), jadi kode perlu dimasukkan lagi setelah game ditutup.
+     */
+    private boolean secretUnlocked;
 
     GameWindow(SoundPlayer audio) {
         this.audio = audio;
         this.titleScene = new TitleScene(audio);
+        this.characterScene = new CharacterSelectScene(audio);
         this.helpScene = new HelpScene(audio);
         this.gameScene = new GameScene(audio);
         this.achievementsScene = new AchievementsScene(audio);
@@ -99,8 +107,14 @@ final class GameWindow {
     // ---- layar ----
 
     void showMainMenu(String error, Consumer<MenuOption> onChoose) {
-        setKeyHandler(titleScene.prepare(error, once(onChoose)));
+        setKeyHandler(titleScene.prepare(error, once(onChoose), () -> secretUnlocked = true));
         canvas.setScene(titleScene);
+    }
+
+    /** BX3 - Layar pilih karakter; {@code onChoose} menerima null jika pemain menekan ESC. */
+    void showCharacterSelect(Consumer<PlayerCharacter> onChoose) {
+        setKeyHandler(characterScene.prepare(secretUnlocked, once(onChoose)));
+        canvas.setScene(characterScene);
     }
 
     void showMapSelect(GameMap defaultPreview, List<String> customMaps,

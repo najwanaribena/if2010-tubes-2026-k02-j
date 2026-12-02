@@ -10,6 +10,7 @@ import org.slf4j.LoggerFactory;
 
 import nangorblast.model.achievement.AchievementStore;
 import nangorblast.model.achievement.AchievementTracker;
+import nangorblast.model.player.PlayerCharacter;
 import nangorblast.model.event.GameEvent;
 import nangorblast.model.game.GameContext;
 import nangorblast.model.game.GameInitializer;
@@ -138,13 +139,23 @@ public class GameController {
         }
     }
 
-    /** F09.1.2 &amp; B03 - Start Game: pilih sumber map (default, custom, random), inisialisasi (F00), lalu mainkan. */
+    /**
+     * F09.1.2, BX3 &amp; B03 - Start Game: pilih karakter, pilih sumber map (default, custom, random),
+     * inisialisasi (F00), lalu mainkan.
+     */
     private void startGame() {
+        // BX3 - pilih karakter dulu; Escape di layar pilih karakter kembali ke menu utama
+        PlayerCharacter character = view.showCharacterSelect();
+        if (character == null) {
+            return;
+        }
+        // B03 - pilih sumber map (default, custom, atau random)
         GameMap defaultPreview = loadDefaultPreviewSafe();
         MapChoice choice = view.showMapSelect(defaultPreview, customMapStore.listNames(), this::loadCustomPreviewSafe);
         if (choice instanceof MapChoice.Back) {
             return;
         }
+        initializer.setCharacter(character);
         try {
             GameMap map = resolveMap(choice);
             initializer.initialize(context, map);
