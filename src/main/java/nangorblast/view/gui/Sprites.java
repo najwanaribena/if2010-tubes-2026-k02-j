@@ -120,7 +120,7 @@ final class Sprites {
     /** Siluet bomb satu warna, dipakai untuk efek cahaya berdenyut Pumped Bomb. */
     private static final String[] BOMB_GLOW = Arrays.stream(BOMB)
             .map(row -> row.replaceAll("[^.]", "X")).toArray(String[]::new);
-    
+
     private static final String[] ICON_BOMB_UP = {
         ".....y..",
         "....o...",
@@ -472,6 +472,10 @@ final class Sprites {
             icons.add(icon);
         }
         return icons;
+    }
+
+    private static String[] recolor(String[] rows, char from, char to) {
+        return Arrays.stream(rows).map(row -> row.replace(from, to)).toArray(String[]::new);
     }
 
     private static int hash(int x, int y) {
