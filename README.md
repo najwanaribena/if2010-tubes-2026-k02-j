@@ -2,7 +2,7 @@
 
 Tugas Besar IF2010 Pemrograman Berorientasi Objek, K02 Kelompok J.
 
-Nangor Blast adalah bomber game berbasis GUI yang dibuat dengan Java Swing. Pemain mengendalikan Deeper di map Green Garden untuk mengalahkan semua Normal Enemy dan Boss Draco, lalu mencapai exit sebelum timer habis.
+Nangor Blast adalah bomber game berbasis GUI yang dibuat dengan Java Swing. Pemain memilih karakter, lalu bermain di map Green Garden untuk mengalahkan semua Normal Enemy dan Boss Draco, kemudian mencapai exit sebelum timer habis.
 
 <p>
   <img src=".github/screenshots/menu.png" alt="Main menu" width="32%">
@@ -39,7 +39,7 @@ make run
 
 | Key | Action |
 |---|---|
-| W A S D | Move |
+| W A S D | Move, kick bomb (walk into it) |
 | Space / B | Place bomb |
 | E | Switch bomb type |
 | Q | Detonate Remote Bomb |
@@ -71,14 +71,14 @@ make run
 | F08 | Score | Done |
 | F09 | Game Flow | Done |
 | B01 | GUI | Done |
-| B02 | Bomb Kick | Not started |
+| B02 | Bomb Kick | Done |
 | B03 | Map Maker | Not started |
 | B04 | Local Multiplayer | Not started |
 | B05 | Design Pattern | Done |
 | BX1 | Extra Power-Up | Not started |
 | BX2 | Difficulty Level | Not started |
-| BX3 | Character Select | Not started |
+| BX3 | Character Select | Done |
 | BX4 | Leaderboard | Not started |
-| BX5 | Easter Egg | Not started |
+| BX5 | Easter Egg | Done |
 | BX6 | Achievement | Done |
 | BX7 | Sound Effect | Done |
