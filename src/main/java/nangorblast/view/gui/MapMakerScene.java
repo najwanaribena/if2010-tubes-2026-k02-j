@@ -15,6 +15,7 @@ import nangorblast.model.map.GameMap;
 import nangorblast.model.map.InvalidMapException;
 import nangorblast.model.map.MapDraft;
 import nangorblast.model.map.MapValidator;
+import nangorblast.model.player.PlayerCharacter;
 import nangorblast.view.BoardSnapshot.Actor;
 import nangorblast.view.BoardSnapshot.Item;
 import nangorblast.view.BoardSnapshot.Terrain;
@@ -628,15 +629,16 @@ final class MapMakerScene implements RetroCanvas.Scene {
             case GameMap.EXIT -> Sprites.terrain(p, Terrain.EXIT, gx, gy, px, py, true, time);
             case GameMap.PLAYER -> {
                 Sprites.terrain(p, Terrain.FLOOR, gx, gy, px, py, false, time);
-                Sprites.actor(p, Actor.PLAYER_1, px, py, Direction.DOWN, false, time);
+                Sprites.actor(p, Actor.PLAYER_1, px, py, Direction.DOWN, false,
+                        PlayerCharacter.defaultCharacter(), time);
             }
             case GameMap.NORMAL_ENEMY -> {
                 Sprites.terrain(p, Terrain.FLOOR, gx, gy, px, py, false, time);
-                Sprites.actor(p, Actor.ENEMY, px, py, null, false, time);
+                Sprites.actor(p, Actor.ENEMY, px, py, null, false, null, time);
             }
             case GameMap.BOSS -> {
                 Sprites.terrain(p, Terrain.FLOOR, gx, gy, px, py, false, time);
-                Sprites.actor(p, Actor.BOSS, px, py, null, false, time);
+                Sprites.actor(p, Actor.BOSS, px, py, null, false, null, time);
             }
             case GameMap.BOMB_UP -> {
                 Sprites.terrain(p, Terrain.FLOOR, gx, gy, px, py, false, time);
