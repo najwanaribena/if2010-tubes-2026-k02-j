@@ -49,6 +49,7 @@ final class GameWindow {
     private final RetroCanvas canvas = new RetroCanvas();
     private final SoundPlayer audio;
     private final TitleScene titleScene;
+    private final CharacterSelectScene characterScene;
     private final HelpScene helpScene;
     private final GameScene gameScene;
     private final AchievementsScene achievementsScene;
@@ -98,7 +99,7 @@ final class GameWindow {
     // ---- layar ----
 
     void showMainMenu(String error, Consumer<MenuOption> onChoose) {
-        setKeyHandler(titleScene.prepare(error, once(onChoose)));
+        setKeyHandler(titleScene.prepare(error, once(onChoose), () -> secretUnlocked = true));
         canvas.setScene(titleScene);
     }
 
@@ -107,7 +108,7 @@ final class GameWindow {
         setKeyHandler(characterScene.prepare(secretUnlocked, once(onChoose)));
         canvas.setScene(characterScene);
     }
-    
+
     void showHowToPlay(Runnable onBack) {
         Consumer<Boolean> done = once(ignored -> onBack.run());
         setKeyHandler(helpScene.prepare(() -> done.accept(true)));
