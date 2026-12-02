@@ -27,6 +27,8 @@ public final class GameSounds {
 
         bus.subscribe(GameEvent.BombPlaced.class, e -> audio.play(Sound.BOMB_PLACE));
         bus.subscribe(GameEvent.BombTypeSwitched.class, e -> audio.play(Sound.BOMB_SWITCH));
+        // B02 - bunyi "duk" pendek saat bomb ditendang
+        bus.subscribe(GameEvent.BombKicked.class, e -> audio.play(Sound.MENU_MOVE));
         bus.subscribe(GameEvent.BombExploded.class, e -> audio.play(
                 e.bomb().getType() == BombType.PUMPED ? Sound.EXPLOSION_BIG : Sound.EXPLOSION));
 
