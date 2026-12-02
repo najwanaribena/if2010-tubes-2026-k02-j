@@ -151,7 +151,8 @@ final class GameScene implements RetroCanvas.Scene {
             player = s.players().stream().filter(pl -> pl.id() == id).findFirst().orElse(null);
         }
         Sprites.actor(p, actor, BOARD_X + x * Sprites.TILE, BOARD_Y + y * Sprites.TILE,
-                player == null ? null : player.facing(), player != null && player.invulnerable(), time);
+                player == null ? null : player.facing(), player != null && player.invulnerable(),
+                player == null ? null : player.character(), time);
     }
 
     private static Item itemOf(BombType type) {
@@ -161,7 +162,7 @@ final class GameScene implements RetroCanvas.Scene {
             case REMOTE -> Item.BOMB_REMOTE;
         };
     }
-    
+
     private record Box(int x, int y) {
     }
 
