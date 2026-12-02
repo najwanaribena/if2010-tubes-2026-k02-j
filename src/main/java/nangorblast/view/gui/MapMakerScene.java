@@ -1,7 +1,6 @@
 package nangorblast.view.gui;
 
 import java.awt.event.KeyEvent;
-import java.awt.event.MouseEvent;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
@@ -26,39 +25,39 @@ import nangorblast.view.audio.SoundPlayer;
 /**
  * B03 - Editor interaktif Map Maker (14 x 10 Green Garden).
  *
- * <p>Mendukung kontrol penuh lewat keyboard maupun mouse (klik/drag di papan dan palet tile).
- * Pemain dapat membuat map baru dari kosong, memodifikasi map default atau map custom tersimpan,
- * menghasilkan map acak untuk diedit, memvalidasi sesuai F00.3, serta menyimpan dan menghapus map.
+ * <p>Dikendalikan penuh lewat keyboard. Pemain dapat membuat map baru dari kosong, memodifikasi
+ * map default atau map custom tersimpan, menghasilkan map acak untuk diedit, memvalidasi sesuai
+ * F00.3, serta menyimpan dan menghapus map.
  */
 final class MapMakerScene implements RetroCanvas.Scene {
 
     private static final Logger log = LoggerFactory.getLogger(MapMakerScene.class);
 
     private static final int PALETTE_X = 11;
-    private static final int PALETTE_Y = 14;
+    private static final int PALETTE_Y = 12;
     private static final int PALETTE_SLOT = 18;
     private static final int BOARD_X = 16;
-    private static final int BOARD_Y = 43;
-    private static final int MAX_STATUS_CHARS = 40;
+    private static final int BOARD_Y = 40;
+    private static final int MAX_STATUS_CHARS = 36;
     private static final int MAX_LOAD_VISIBLE = 7;
 
     private record Brush(char symbol, String label) {
     }
 
     private static final List<Brush> BRUSHES = List.of(
-            new Brush(GameMap.FLOOR, "LANTAI (.)"),
-            new Brush(GameMap.INDESTRUCTIBLE, "DINDING (#)"),
-            new Brush(GameMap.DESTRUCTIBLE, "DESTRUCTIBLE (D)"),
-            new Brush(GameMap.REINFORCED, "REINFORCED (R)"),
-            new Brush(GameMap.PLAYER, "PLAYER (P)"),
-            new Brush(GameMap.NORMAL_ENEMY, "ENEMY (E)"),
-            new Brush(GameMap.BOSS, "BOSS DRACO (B)"),
-            new Brush(GameMap.EXIT, "EXIT (X)"),
-            new Brush(GameMap.BOMB_UP, "BOMB UP (+)"),
-            new Brush(GameMap.FIRE_UP, "FIRE UP (F)"),
-            new Brush(GameMap.SPEED_UP, "SPEED UP (S)"),
-            new Brush(GameMap.REMOTE_DETONATOR, "REMOTE (R)"),
-            new Brush(GameMap.HEART, "HEART (H)")
+            new Brush(GameMap.FLOOR, "LANTAI"),
+            new Brush(GameMap.INDESTRUCTIBLE, "DINDING"),
+            new Brush(GameMap.DESTRUCTIBLE, "DESTRUCTIBLE"),
+            new Brush(GameMap.REINFORCED, "REINFORCED"),
+            new Brush(GameMap.PLAYER, "PLAYER"),
+            new Brush(GameMap.NORMAL_ENEMY, "ENEMY"),
+            new Brush(GameMap.BOSS, "BOSS DRACO"),
+            new Brush(GameMap.EXIT, "EXIT"),
+            new Brush(GameMap.BOMB_UP, "BOMB UP"),
+            new Brush(GameMap.FIRE_UP, "FIRE UP"),
+            new Brush(GameMap.SPEED_UP, "SPEED UP"),
+            new Brush(GameMap.REMOTE_DETONATOR, "REMOTE DETONATOR"),
+            new Brush(GameMap.HEART, "HEART")
     );
 
     private enum Mode { EDIT, SAVE_DIALOG, LOAD_DIALOG }
@@ -81,6 +80,7 @@ final class MapMakerScene implements RetroCanvas.Scene {
 
     private String statusMessage;
     private boolean statusError;
+    private boolean draftValid;
 
     private final KeyHandler keyHandler = new KeyHandler() {
         @Override
@@ -91,18 +91,6 @@ final class MapMakerScene implements RetroCanvas.Scene {
         @Override
         public boolean handlesTextInput() {
             return mode == Mode.SAVE_DIALOG;
-        }
-    };
-
-    private final RetroCanvas.MouseHandler mouseHandler = new RetroCanvas.MouseHandler() {
-        @Override
-        public void mousePressed(int x, int y, int button) {
-            handleMouse(x, y, button, false);
-        }
-
-        @Override
-        public void mouseDragged(int x, int y, int button) {
-            handleMouse(x, y, button, true);
         }
     };
 
@@ -122,16 +110,13 @@ final class MapMakerScene implements RetroCanvas.Scene {
         this.statusError = false;
         try {
             this.draft = MapDraft.from(actions.loadDefaultMap());
-            setStatus("MEMUAT TEMPLATE DEFAULT. EDIT ATAU TEKAN N UNTUK BARU.", false);
+            setStatus("TEMPLATE DEFAULT DIMUAT", false);
         } catch (InvalidMapException e) {
             this.draft = MapDraft.blank();
-            setStatus("DRAFT BARU SIAP DIEDIT.", false);
+            setStatus("DRAFT BARU SIAP DIEDIT", false);
         }
+        refreshDraftValidity();
         return keyHandler;
-    }
-
-    RetroCanvas.MouseHandler mouseHandler() {
-        return mouseHandler;
     }
 
     // ---- input keyboard ----
@@ -163,16 +148,18 @@ final class MapMakerScene implements RetroCanvas.Scene {
             case KeyEvent.VK_G -> {
                 if (!repeat) {
                     draft = MapDraft.from(actions.generateRandomMap());
+                    refreshDraftValidity();
                     audio.play(Sound.POWER_UP);
-                    setStatus("MAP ACAK VALID DIBUAT! TEKAN ENTER UNTUK SIMPAN.", false);
+                    setStatus("MAP ACAK VALID DIBUAT!", false);
                 }
             }
             case KeyEvent.VK_N -> {
                 if (!repeat) {
                     draft = MapDraft.blank();
                     currentName = "";
+                    refreshDraftValidity();
                     audio.play(Sound.MENU_SELECT);
-                    setStatus("MAP KOSONG BARU DIBUAT.", false);
+                    setStatus("MAP KOSONG BARU DIBUAT", false);
                 }
             }
             case KeyEvent.VK_L -> {
@@ -256,36 +243,6 @@ final class MapMakerScene implements RetroCanvas.Scene {
         }
     }
 
-    // ---- input mouse ----
-
-    private void handleMouse(int x, int y, int button, boolean drag) {
-        if (mode != Mode.EDIT) {
-            return;
-        }
-        // Klik pada palet brush
-        if (!drag && y >= PALETTE_Y && y < PALETTE_Y + PALETTE_SLOT
-                && x >= PALETTE_X && x < PALETTE_X + BRUSHES.size() * PALETTE_SLOT) {
-            int idx = (x - PALETTE_X) / PALETTE_SLOT;
-            if (idx >= 0 && idx < BRUSHES.size()) {
-                selectBrush(idx);
-            }
-            return;
-        }
-        // Klik atau drag pada grid 14x10
-        if (x >= BOARD_X && x < BOARD_X + GameMap.WIDTH * Sprites.TILE
-                && y >= BOARD_Y && y < BOARD_Y + GameMap.HEIGHT * Sprites.TILE) {
-            int gx = (x - BOARD_X) / Sprites.TILE;
-            int gy = (y - BOARD_Y) / Sprites.TILE;
-            cursorX = gx;
-            cursorY = gy;
-            if (button == MouseEvent.BUTTON3) {
-                placeAt(gx, gy, GameMap.FLOOR, !drag);
-            } else if (button == MouseEvent.BUTTON1) {
-                placeAt(gx, gy, BRUSHES.get(brushIndex).symbol(), !drag);
-            }
-        }
-    }
-
     // ---- aksi editor ----
 
     private void moveCursor(int dx, int dy) {
@@ -303,9 +260,16 @@ final class MapMakerScene implements RetroCanvas.Scene {
         char before = draft.get(x, y);
         draft.place(x, y, symbol);
         statusMessage = null;
-        if (playSound && before != symbol) {
-            audio.play(Sound.MENU_SELECT);
+        if (before != symbol) {
+            refreshDraftValidity();
+            if (playSound) {
+                audio.play(Sound.MENU_SELECT);
+            }
         }
+    }
+
+    private void refreshDraftValidity() {
+        draftValid = actions != null && actions.validate(draft).isEmpty();
     }
 
     private void runValidationFeedback() {
@@ -396,12 +360,14 @@ final class MapMakerScene implements RetroCanvas.Scene {
             if (loadIndex == 0) {
                 draft = MapDraft.from(actions.loadDefaultMap());
                 currentName = "";
-                setStatus("MAP DEFAULT DIMUAT KE EDITOR.", false);
+                refreshDraftValidity();
+                setStatus("MAP DEFAULT DIMUAT KE EDITOR", false);
             } else {
                 String name = loadEntries.get(loadIndex);
                 draft = MapDraft.from(actions.loadCustomMap(name));
                 currentName = name;
-                setStatus("MAP '" + name + "' DIMUAT.", false);
+                refreshDraftValidity();
+                setStatus("MAP '" + name + "' DIMUAT", false);
             }
             mode = Mode.EDIT;
             audio.play(Sound.MENU_SELECT);
@@ -471,10 +437,10 @@ final class MapMakerScene implements RetroCanvas.Scene {
 
     private void drawTopBar(Pixels p) {
         String title = currentName.isEmpty() ? "MAP MAKER" : "EDIT:" + currentName;
-        if (title.length() > 16) {
-            title = title.substring(0, 16);
+        if (title.length() > 14) {
+            title = title.substring(0, 14);
         }
-        p.text(title, 6, 4, Palette.YELLOW);
+        p.text(title, 4, 3, Palette.YELLOW);
 
         int pCount = draft.count(GameMap.PLAYER);
         int eCount = draft.count(GameMap.NORMAL_ENEMY);
@@ -482,17 +448,27 @@ final class MapMakerScene implements RetroCanvas.Scene {
         int xCount = draft.count(GameMap.EXIT);
         int dCount = draft.count(GameMap.DESTRUCTIBLE);
 
-        int cx = 122;
-        cx = drawCounter(p, cx, "P:" + pCount, pCount == MapValidator.REQUIRED_PLAYERS);
-        cx = drawCounter(p, cx, "E:" + eCount, eCount == MapValidator.REQUIRED_NORMAL_ENEMIES);
-        cx = drawCounter(p, cx, "B:" + bCount, bCount == MapValidator.REQUIRED_BOSSES);
-        cx = drawCounter(p, cx, "X:" + xCount, xCount == MapValidator.REQUIRED_EXITS);
-        drawCounter(p, cx, "D:" + dCount, dCount >= 1);
+        String pLabel = "P:" + pCount + "/" + MapValidator.REQUIRED_PLAYERS;
+        String eLabel = "E:" + eCount + "/" + MapValidator.REQUIRED_NORMAL_ENEMIES;
+        String bLabel = "B:" + bCount + "/" + MapValidator.REQUIRED_BOSSES;
+        String xLabel = "X:" + xCount + "/" + MapValidator.REQUIRED_EXITS;
+        String dLabel = "D:" + dCount;
+
+        int gap = 4;
+        int totalW = BitmapFont.width(pLabel, 1) + BitmapFont.width(eLabel, 1)
+                + BitmapFont.width(bLabel, 1) + BitmapFont.width(xLabel, 1)
+                + BitmapFont.width(dLabel, 1) + gap * 4;
+        int cx = p.width() - 4 - totalW;
+        cx = drawCounter(p, cx, pLabel, pCount == MapValidator.REQUIRED_PLAYERS, gap);
+        cx = drawCounter(p, cx, eLabel, eCount == MapValidator.REQUIRED_NORMAL_ENEMIES, gap);
+        cx = drawCounter(p, cx, bLabel, bCount == MapValidator.REQUIRED_BOSSES, gap);
+        cx = drawCounter(p, cx, xLabel, xCount == MapValidator.REQUIRED_EXITS, gap);
+        drawCounter(p, cx, dLabel, dCount >= 1, gap);
     }
 
-    private static int drawCounter(Pixels p, int x, String label, boolean ok) {
-        p.text(label, x, 4, ok ? Palette.LIGHT_GREEN : Palette.RED);
-        return x + BitmapFont.width(label, 1) + 5;
+    private static int drawCounter(Pixels p, int x, String label, boolean ok, int gap) {
+        p.text(label, x, 3, ok ? Palette.LIGHT_GREEN : Palette.RED);
+        return x + BitmapFont.width(label, 1) + gap;
     }
 
     private void drawPaletteBar(Pixels p, long time) {
@@ -506,9 +482,9 @@ final class MapMakerScene implements RetroCanvas.Scene {
     }
 
     private void drawToolInfo(Pixels p) {
-        p.text("TOOL: " + BRUSHES.get(brushIndex).label(), BOARD_X, 34, Palette.CYAN);
-        p.textRight("POS:" + (cursorX + 1) + "," + (cursorY + 1),
-                BOARD_X + GameMap.WIDTH * Sprites.TILE, 34, Palette.GRAY);
+        p.text("TOOL: " + BRUSHES.get(brushIndex).label(), BOARD_X, 31, Palette.CYAN);
+        String right = "R:" + draft.count(GameMap.REINFORCED) + " POS:" + (cursorX + 1) + "," + (cursorY + 1);
+        p.textRight(right, BOARD_X + GameMap.WIDTH * Sprites.TILE, 31, Palette.GRAY);
     }
 
     private void drawBoard(Pixels p, long time) {
@@ -533,18 +509,56 @@ final class MapMakerScene implements RetroCanvas.Scene {
 
     private void drawFooter(Pixels p) {
         if (statusMessage != null) {
-            int y = 207;
             List<String> lines = Pixels.wrap(statusMessage, MAX_STATUS_CHARS);
-            int maxLines = Math.min(2, lines.size());
-            for (int i = 0; i < maxLines; i++) {
-                p.textCentered(lines.get(i), y + i * 10, statusError ? Palette.RED : Palette.LIGHT_GREEN, 1);
+            if (lines.size() == 1) {
+                p.textCentered(lines.get(0), 203, statusError ? Palette.RED : Palette.LIGHT_GREEN, 1);
+            } else {
+                // Pesan error panjang tampil di kotak ringkas agar daftar shortcut tetap terbaca
+                int boxH = Math.min(3, lines.size()) * 9 + 6;
+                int boxY = BOARD_Y + GameMap.HEIGHT * Sprites.TILE - boxH;
+                p.fill(BOARD_X, boxY, GameMap.WIDTH * Sprites.TILE, boxH, Palette.BLACK);
+                p.frame(BOARD_X, boxY, GameMap.WIDTH * Sprites.TILE, boxH,
+                        statusError ? Palette.RED : Palette.LIGHT_GREEN);
+                for (int i = 0; i < Math.min(3, lines.size()); i++) {
+                    p.textCentered(lines.get(i), boxY + 4 + i * 9,
+                            statusError ? Palette.RED : Palette.LIGHT_GREEN, 1);
+                }
+                p.textCentered(draftValid ? "STATUS: MAP VALID (SIAP SIMPAN)" : "STATUS: BELUM VALID (TEKAN V)",
+                        203, draftValid ? Palette.LIGHT_GREEN : Palette.ORANGE, 1);
             }
-            p.textCentered("WASD/KLIK:EDIT  L:MUAT  ENTER:SIMPAN", 230, Palette.GRAY, 1);
-            return;
+        } else {
+            p.textCentered(draftValid ? "STATUS: MAP VALID (SIAP SIMPAN)" : "STATUS: BELUM VALID (TEKAN V)",
+                    203, draftValid ? Palette.LIGHT_GREEN : Palette.ORANGE, 1);
         }
-        p.textCentered("WASD/KLIK:EDIT  SPACE:ISI  Q/E:TOOL", 208, Palette.LIGHT_GRAY, 1);
-        p.textCentered("V:CEK  G:ACAK  N:BARU  L:MUAT  ENTER:SAVE", 219, Palette.GRAY, 1);
-        p.textCentered("DEL/KLIK KANAN:HAPUS   ESC:MENU UTAMA", 230, Palette.GRAY, 1);
+
+        // Seluruh shortcut key selalu tampil di bagian bawah layar
+        drawShortcutsRow(p, 213,
+                "WASD", "(GERAK)", "SPC", "(ISI)", "DEL", "(HAPUS)", "QE", "(TOOL)");
+        drawShortcutsRow(p, 222,
+                "1-9", "(TOOL)", "V", "(VALIDASI)", "G", "(GENERATE)", "N", "(BARU)");
+        drawShortcutsRow(p, 231,
+                "L", "(MUAT)", "ENTER", "(SIMPAN)", "ESC", "(MENU)");
+    }
+
+    /** Menggambar satu baris shortcut dengan tombol berwarna kuning dan keterangan abu-abu terang. */
+    private static void drawShortcutsRow(Pixels p, int y, String... pairs) {
+        int gap = 4;
+        int totalW = 0;
+        for (int i = 0; i < pairs.length; i += 2) {
+            if (i > 0) {
+                totalW += gap;
+            }
+            totalW += BitmapFont.width(pairs[i] + pairs[i + 1], 1);
+        }
+        int x = (p.width() - totalW) / 2;
+        for (int i = 0; i < pairs.length; i += 2) {
+            String key = pairs[i];
+            String desc = pairs[i + 1];
+            p.text(key, x, y, Palette.YELLOW);
+            x += key.length() * BitmapFont.ADVANCE;
+            p.text(desc, x, y, Palette.LIGHT_GRAY);
+            x += desc.length() * BitmapFont.ADVANCE - 1 + gap;
+        }
     }
 
     private void drawSaveDialog(Pixels p, long time) {
@@ -558,7 +572,7 @@ final class MapMakerScene implements RetroCanvas.Scene {
         p.frame(x + 2, y + 2, w - 4, h - 4, Palette.DARK_GRAY);
 
         p.textCentered("SIMPAN MAP CUSTOM", y + 10, Palette.YELLOW, 1);
-        p.textCentered("KETIK NAMA FILE (A-Z, 0-9, -, _):", y + 23, Palette.LIGHT_GRAY, 1);
+        p.textCentered("NAMA FILE (A-Z, 0-9, -, _):", y + 23, Palette.LIGHT_GRAY, 1);
 
         int fieldX = x + 16;
         int fieldY = y + 36;
@@ -603,7 +617,7 @@ final class MapMakerScene implements RetroCanvas.Scene {
             p.text(label, listX, rowY, color);
         }
 
-        p.textCentered("ENTER: MUAT   DEL: HAPUS   ESC: BATAL", y + h - 16, Palette.GRAY, 1);
+        p.textCentered("ENTER:MUAT  DEL:HAPUS  ESC:BATAL", y + h - 16, Palette.GRAY, 1);
     }
 
     private static void drawSymbolSprite(Pixels p, char symbol, int gx, int gy, int px, int py, long time) {

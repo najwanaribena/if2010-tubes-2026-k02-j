@@ -99,37 +99,29 @@ final class GameWindow {
     // ---- layar ----
 
     void showMainMenu(String error, Consumer<MenuOption> onChoose) {
-        canvas.setMouseHandler(null);
         setKeyHandler(titleScene.prepare(error, once(onChoose)));
         canvas.setScene(titleScene);
     }
 
     void showMapSelect(GameMap defaultPreview, List<String> customMaps,
                        Function<String, GameMap> customLoader, Consumer<MapChoice> onChoose) {
-        canvas.setMouseHandler(null);
         setKeyHandler(mapSelectScene.prepare(defaultPreview, customMaps, customLoader, once(onChoose)));
         canvas.setScene(mapSelectScene);
     }
 
     void showMapMaker(MapMakerActions actions, Runnable onExit) {
-        Consumer<Boolean> done = once(ignored -> {
-            canvas.setMouseHandler(null);
-            onExit.run();
-        });
+        Consumer<Boolean> done = once(ignored -> onExit.run());
         setKeyHandler(mapMakerScene.prepare(actions, () -> done.accept(true)));
-        canvas.setMouseHandler(mapMakerScene.mouseHandler());
         canvas.setScene(mapMakerScene);
     }
 
     void showHowToPlay(Runnable onBack) {
-        canvas.setMouseHandler(null);
         Consumer<Boolean> done = once(ignored -> onBack.run());
         setKeyHandler(helpScene.prepare(() -> done.accept(true)));
         canvas.setScene(helpScene);
     }
 
     void showAchievements(AchievementStore.Snapshot progress, Consumer<Boolean> onDone) {
-        canvas.setMouseHandler(null);
         setKeyHandler(achievementsScene.prepare(progress, once(onDone)));
         canvas.setScene(achievementsScene);
     }
@@ -141,7 +133,6 @@ final class GameWindow {
     }
 
     void showGame() {
-        canvas.setMouseHandler(null);
         gameScene.hideOverlay();
         canvas.setScene(gameScene);
     }
