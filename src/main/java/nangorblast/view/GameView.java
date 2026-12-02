@@ -3,6 +3,7 @@ package nangorblast.view;
 import nangorblast.model.achievement.AchievementStore;
 import nangorblast.model.game.GameContext;
 import nangorblast.model.game.GameState;
+import nangorblast.model.player.PlayerCharacter;
 
 /**
  * Kontrak tampilan (bagian "View" dari MVC). Implementasi: {@code SwingView}; test memakai view palsu.
