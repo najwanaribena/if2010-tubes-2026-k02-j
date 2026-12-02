@@ -68,6 +68,10 @@ public interface GameEvent {
     record BombExploded(Bomb bomb) implements GameEvent {
     }
 
+    /** B02 - Player menendang bomb sehingga bomb mulai meluncur ke {@code direction}. */
+    record BombKicked(Bomb bomb, Player kicker, Direction direction) implements GameEvent {
+    }
+
     /** Player mengganti jenis bomb yang akan dipasang berikutnya. */
     record BombTypeSwitched(Player player, BombType selected) implements GameEvent {
     }
