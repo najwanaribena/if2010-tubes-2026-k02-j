@@ -14,6 +14,7 @@ import nangorblast.model.achievement.AchievementStore;
 import nangorblast.model.event.GameEvent;
 import nangorblast.model.game.GameContext;
 import nangorblast.model.game.GameState;
+import nangorblast.model.player.PlayerCharacter;
 import nangorblast.view.BoardSnapshot;
 import nangorblast.view.GameView;
 import nangorblast.view.MenuOption;
@@ -65,6 +66,12 @@ public final class SwingView implements GameView {
         String error = pendingError;
         pendingError = null;
         return await(done -> window.showMainMenu(error, done));
+    }
+
+    /** BX3 - Menunggu pemain memilih karakter (null = kembali ke menu utama). */
+    @Override
+    public PlayerCharacter showCharacterSelect() {
+        return await(window::showCharacterSelect);
     }
 
     @Override
