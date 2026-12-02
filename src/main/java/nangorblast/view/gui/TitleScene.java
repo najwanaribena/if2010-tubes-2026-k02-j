@@ -9,11 +9,12 @@ import nangorblast.view.MenuOption;
 import nangorblast.view.audio.Sound;
 import nangorblast.view.audio.SoundPlayer;
 
-/** F09.1 - Menu utama: Start Game, How to Play, Achievements (BX6), Exit. 
-*
-* <p>BX5 - Menu utama juga diam-diam "mendengarkan" Konami Code ({@link SecretCode}).
-* Jika kode dimasukkan, karakter rahasia terbuka dan pesan kuning muncul di bawah menu.
-*/
+/**
+ * F09.1 - Menu utama: Start Game, How to Play, Achievements (BX6), Exit.
+ *
+ * <p>BX5 - Menu utama juga diam-diam "mendengarkan" Konami Code ({@link SecretCode}).
+ * Jika kode dimasukkan, karakter rahasia terbuka dan pesan kuning muncul di bawah menu.
+ */
 final class TitleScene implements RetroCanvas.Scene {
 
     private static final int MAX_MESSAGE_CHARS = 40;
@@ -27,14 +28,16 @@ final class TitleScene implements RetroCanvas.Scene {
     private final SecretCode konami = new SecretCode(SecretCode.KONAMI);
 
     TitleScene(SoundPlayer audio) {
+        this.audio = audio;
         menu = new Menu(List.of("START GAME", "HOW TO PLAY", "ACHIEVEMENTS", "EXIT"),
                 index -> onChoose.accept(MenuOption.values()[index]), null, this::showError, audio);
     }
 
-    /** Menyiapkan menu; {@code error} (boleh null) ditampilkan di bawah menu. 
-    *
-    * @param onSecretFound BX5 - dipanggil ketika Konami Code berhasil dimasukkan
-    */
+    /**
+     * Menyiapkan menu; {@code error} (boleh null) ditampilkan di bawah menu.
+     *
+     * @param onSecretFound BX5 - dipanggil ketika Konami Code berhasil dimasukkan
+     */
     KeyHandler prepare(String error, Consumer<MenuOption> onChoose, Runnable onSecretFound) {
         this.onChoose = onChoose;
         this.onSecretFound = onSecretFound;
@@ -85,7 +88,7 @@ final class TitleScene implements RetroCanvas.Scene {
         if (message != null) {
             int y = 190;
             for (String line : Pixels.wrap(message.toUpperCase(), MAX_MESSAGE_CHARS)) {
-                p.textCentered(line, y, Palette.RED, 1);
+                p.textCentered(line, y, messageColor, 1);
                 y += BitmapFont.LINE_HEIGHT;
             }
         }
