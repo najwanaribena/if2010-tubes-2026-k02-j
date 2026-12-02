@@ -1,10 +1,14 @@
 package nangorblast.model.bomb;
 
+import nangorblast.model.block.Block;
+import nangorblast.model.enemy.Enemy;
+import nangorblast.model.entity.Direction;
 import nangorblast.model.entity.Entity;
 import nangorblast.model.entity.Position;
 import nangorblast.model.entity.Tickable;
 import nangorblast.model.event.GameEvent;
 import nangorblast.model.game.GameContext;
+import nangorblast.model.map.GameMap;
 import nangorblast.model.player.Player;
 
 /**
@@ -16,8 +20,8 @@ import nangorblast.model.player.Player;
  * <p>Setiap bomb memiliki pemilik, jangkauan ledakan, waktu tunggu sebelum
  * meledak (fuse), dan durasi ledakan. Perhitungan waktu dilakukan berdasarkan
  * jumlah tick dari game.
- * 
- *  <p><b>Penjelasan sederhana:</b> bomb adalah benda yang dipasang Player. Setelah dipasang,
+ *
+ * <p><b>Penjelasan sederhana:</b> bomb adalah benda yang dipasang Player. Setelah dipasang,
  * bomb "menghitung mundur" (fuse). Saat hitungan habis, bomb hilang dan digantikan objek
  * {@link Explosion} (ledakan api) yang menyebar ke 4 arah.
  *
@@ -36,7 +40,6 @@ import nangorblast.model.player.Player;
  *
  * <p>Ini contoh <b>Inheritance + Polymorphism</b>: NormalBomb, PumpedBomb, dan RemoteBomb
  * mewarisi Bomb, dan game loop cukup memanggil {@code tick()} tanpa peduli jenis bombnya.
- */
  */
 public abstract class Bomb extends Entity implements Tickable {
 
@@ -161,14 +164,14 @@ public abstract class Bomb extends Entity implements Tickable {
      *
      * <p>B02: jika bomb sedang ditendang, bomb maju dulu satu langkah, lalu fuse tetap
      * dikurangi seperti biasa. Jadi bomb yang meluncur tetap mengikuti aturan waktu ledak
-     * (seperti yang diminta spesifikasi B02).
+     * (persis seperti yang diminta spesifikasi B02).
      *
      * @param context kondisi dan data game yang sedang berjalan
      */
     @Override
     public void tick(GameContext context) {
         // Bomb yang sudah tidak aktif atau sudah meledak tidak perlu diproses.
-        if (!isActive() || detonated || fuseTicks < 0) {
+        if (!isActive() || detonated) {
             return;
         }
 
@@ -340,6 +343,7 @@ public abstract class Bomb extends Entity implements Tickable {
         // F02.3 poin 8: karena penanda ini, bomb yang sama tidak mungkin meledak dua kali.
         detonated = true;
         setActive(false);
+        slideDirection = null;
 
         // Buat objek Explosion berdasarkan posisi, pemilik,
         // jenis bomb, jangkauan, dan durasi ledakannya.
