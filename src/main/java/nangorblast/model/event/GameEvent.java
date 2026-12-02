@@ -6,6 +6,7 @@ import nangorblast.model.bomb.BombType;
 import nangorblast.model.bomb.Explosion;
 import nangorblast.model.enemy.BossEnemy;
 import nangorblast.model.enemy.Enemy;
+import nangorblast.model.entity.Direction;
 import nangorblast.model.enemy.attack.AttackPattern;
 import nangorblast.model.entity.Entity;
 import nangorblast.model.game.GameState;
