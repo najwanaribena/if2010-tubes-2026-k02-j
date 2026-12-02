@@ -3,9 +3,12 @@ package nangorblast.view.gui;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 
 import nangorblast.model.entity.Direction;
+import nangorblast.model.player.PlayerCharacter;
 import nangorblast.view.BoardSnapshot.Actor;
 import nangorblast.view.BoardSnapshot.Effect;
 import nangorblast.view.BoardSnapshot.Item;
@@ -40,6 +43,22 @@ final class Sprites {
         "....kkkk.kkkk...",
     };
     private static final int PLAYER_EYE_ROW = 7;
+
+    /**
+     * BX3 - Variasi sprite per karakter. Bentuk badan sama, yang diganti warna rambut
+     * (kode 'y' pada {@link #PLAYER}) dan, untuk GNOME, jenggot putih di dagu.
+     * Warna baju diatur terpisah oleh {@link #suitOf(PlayerCharacter)}.
+     */
+    private static final Map<PlayerCharacter, String[]> PLAYER_LOOKS = new EnumMap<>(PlayerCharacter.class);
+
+    static {
+        PLAYER_LOOKS.put(PlayerCharacter.DEEPER, PLAYER);
+        PLAYER_LOOKS.put(PlayerCharacter.MEBEL, recolor(PLAYER, 'y', 'o'));
+        PLAYER_LOOKS.put(PlayerCharacter.PAMAN_FROD, recolor(PLAYER, 'y', 'l'));
+        String[] gnome = recolor(PLAYER, 'y', 'r');
+        gnome[8] = gnome[8].replace('s', 'w');
+        PLAYER_LOOKS.put(PlayerCharacter.GNOME, gnome);
+    }
 
     private static final String[] ENEMY = {
         "................",
@@ -98,6 +117,10 @@ final class Sprites {
         "................",
     };
 
+    /** Siluet bomb satu warna, dipakai untuk efek cahaya berdenyut Pumped Bomb. */
+    private static final String[] BOMB_GLOW = Arrays.stream(BOMB)
+            .map(row -> row.replaceAll("[^.]", "X")).toArray(String[]::new);
+    
     private static final String[] ICON_BOMB_UP = {
         ".....y..",
         "....o...",
@@ -243,9 +266,7 @@ final class Sprites {
             case NONE -> {
                 // kosong
             }
-            case BOMB_NORMAL -> bomb(p, x, y, Palette.DARK_GRAY, false, time);
-            case BOMB_PUMPED -> bomb(p, x, y, Palette.RED, false, time);
-            case BOMB_REMOTE -> bomb(p, x, y, Palette.BLUE, true, time);
+            case BOMB_NORMAL, BOMB_PUMPED, BOMB_REMOTE -> typedBomb(p, item, x, y, time);
             case BOMB_UP -> powerUp(p, x, y, ICON_BOMB_UP);
             case FIRE_UP -> powerUp(p, x, y, ICON_FIRE_UP);
             case SPEED_UP -> powerUp(p, x, y, ICON_SPEED_UP);
@@ -254,6 +275,44 @@ final class Sprites {
         }
     }
 
+    /**
+     * F02.3 poin 10 - Setiap jenis bomb punya tampilan yang bisa dibedakan.
+     *
+     * <p>Supaya tetap jelas bagi pemain yang sulit membedakan warna, perbedaannya tidak
+     * hanya warna, tetapi juga huruf dan bentuk/animasi:
+     * <ul>
+     *   <li><b>Normal</b> - badan hitam, huruf "N", sumbu menyala.</li>
+     *   <li><b>Pumped</b> - badan merah, huruf "P", sumbu menyala, dan cahaya oranye yang
+     *       berdenyut di sekeliling bomb (menandakan ledakan lebih besar).</li>
+     *   <li><b>Remote</b> - badan biru, huruf "R", antena dengan lampu hijau berkedip
+     *       (tidak punya sumbu karena hanya meledak lewat tombol Q).</li>
+     * </ul>
+     */
+    static void typedBomb(Pixels p, Item type, int x, int y, long time) {
+        switch (type) {
+            case BOMB_PUMPED -> {
+                if (time / 200 % 2 == 0) {
+                    // cahaya berdenyut: siluet oranye digeser 1 pixel ke 4 arah
+                    p.sprite(BOMB_GLOW, x - 1, y, Palette.ORANGE);
+                    p.sprite(BOMB_GLOW, x + 1, y, Palette.ORANGE);
+                    p.sprite(BOMB_GLOW, x, y - 1, Palette.ORANGE);
+                    p.sprite(BOMB_GLOW, x, y + 1, Palette.ORANGE);
+                }
+                bomb(p, x, y, Palette.RED, false, time);
+                p.text("P", x + 6, y + 6, Palette.WHITE);
+            }
+            case BOMB_REMOTE -> {
+                bomb(p, x, y, Palette.BLUE, true, time);
+                p.text("R", x + 6, y + 6, Palette.WHITE);
+            }
+            default -> {
+                bomb(p, x, y, Palette.DARK_GRAY, false, time);
+                p.text("N", x + 6, y + 6, Palette.LIGHT_GRAY);
+            }
+        }
+    }
+
+    /** Bomb polos (tanpa huruf), untuk ikon aplikasi dan hiasan menu. */
     static void bomb(Pixels p, int x, int y, int body, boolean remote, long time) {
         p.sprite(BOMB, x, y, body);
         boolean blink = time / 150 % 2 == 0;
@@ -301,23 +360,43 @@ final class Sprites {
 
     // ---- aktor ----
 
-    static void actor(Pixels p, Actor actor, int x, int y, Direction facing, boolean invulnerable, long time) {
+    static void actor(Pixels p, Actor actor, int x, int y, Direction facing, boolean invulnerable,
+                      PlayerCharacter character, long time) {
+        PlayerCharacter look = character == null ? PlayerCharacter.defaultCharacter() : character;
         switch (actor) {
             case NONE -> {
                 // kosong
             }
-            case PLAYER_1 -> player(p, x, y, Palette.BLUE, facing, invulnerable, time);
-            case PLAYER_2 -> player(p, x, y, Palette.RED, facing, invulnerable, time);
+            case PLAYER_1 -> character(p, x, y, look, suitOf(look), facing, invulnerable, time);
+            // Player 2 (B04) selalu berbaju merah supaya tidak tertukar dengan Player 1
+            case PLAYER_2 -> character(p, x, y, look, Palette.RED, facing, invulnerable, time);
             case ENEMY -> p.sprite(ENEMY, x, y + (int) (time / 250 % 2));
             case BOSS -> p.sprite(DRACO, x, y);
         }
     }
 
     static void player(Pixels p, int x, int y, int suit, Direction facing, boolean invulnerable, long time) {
+        character(p, x, y, PlayerCharacter.DEEPER, suit, facing, invulnerable, time);
+    }
+
+    /** BX3 - Warna baju khas setiap karakter. */
+    static int suitOf(PlayerCharacter character) {
+        return switch (character) {
+            case DEEPER -> Palette.BLUE;
+            case MEBEL -> Palette.LIGHT_PURPLE;
+            case PAMAN_FROD -> Palette.BROWN;
+            case GNOME -> Palette.LIGHT_BLUE;
+        };
+    }
+
+    /** BX3 - Menggambar karakter tertentu (rambut, baju) beserta arah hadapnya. */
+    static void character(Pixels p, int x, int y, PlayerCharacter character, int suit, Direction facing,
+                          boolean invulnerable, long time) {
+        // F01.2.4: Player berkedip selama invulnerable setelah respawn
         if (invulnerable && time / 100 % 2 == 0) {
             return;
         }
-        p.sprite(PLAYER, x, y, suit);
+        p.sprite(PLAYER_LOOKS.getOrDefault(character, PLAYER), x, y, suit);
         int eyeY = y + PLAYER_EYE_ROW;
         Direction dir = facing == null ? Direction.DOWN : facing;
         switch (dir) {
