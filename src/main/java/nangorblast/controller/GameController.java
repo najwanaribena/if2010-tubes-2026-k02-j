@@ -79,6 +79,12 @@ public class GameController {
 
     /** F09.1.2 - Start Game: inisialisasi (F00) lalu jalankan permainan. */
     private void startGame() {
+        // BX3 - pilih karakter dulu; Escape di layar pilih karakter kembali ke menu utama
+        PlayerCharacter character = view.showCharacterSelect();
+        if (character == null) {
+            return;
+        }
+        initializer.setCharacter(character);
         try {
             GameMap map = GameMap.load(config.mapPath());
             initializer.initialize(context, map);
