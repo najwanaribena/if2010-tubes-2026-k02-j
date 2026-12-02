@@ -28,6 +28,13 @@ public class GameInitializer {
     private final EntityFactory factory;
     private final int initialTimerSeconds;
 
+    /**
+     * BX3 - Karakter pilihan pemain untuk Player 1. Disimpan di sini (bukan hanya di objek
+     * Player) karena restart (F00.4) membuat ulang seluruh entitas; dengan begitu karakter
+     * tetap sama setelah restart tanpa perlu memilih ulang.
+     */
+    private PlayerCharacter character = PlayerCharacter.defaultCharacter();
+
     public GameInitializer(int initialTimerSeconds) {
         this(new EntityFactory(), initialTimerSeconds);
     }
@@ -51,6 +58,10 @@ public class GameInitializer {
         MapValidator.validate(map);
         EntityFactory.Entities entities = factory.createAll(map);
         requireOneEnemyPerSpawn(map, entities);
+        // BX3 - karakter pilihan hanya untuk Player 1; Player 2 (B04) memakai karakter standar.
+        entities.players().stream()
+                .filter(player -> player.getId() == 1)
+                .forEach(player -> player.setCharacter(character));
 
         context.write(() -> {
             context.clear();
@@ -70,6 +81,15 @@ public class GameInitializer {
                 entities.blocks().size(), initialTimerSeconds);
     }
 
+    /** BX3 - Mengatur karakter yang dipakai pada inisialisasi berikutnya (dan restart). */
+    public void setCharacter(PlayerCharacter character) {
+        this.character = character == null ? PlayerCharacter.defaultCharacter() : character;
+    }
+
+    public PlayerCharacter getCharacter() {
+        return character;
+    }
+    
     /**
      * F00.3 poin 3 - Setiap titik spawn Normal Enemy harus menghasilkan tepat satu Normal Enemy
      * di posisi spawn tersebut.
