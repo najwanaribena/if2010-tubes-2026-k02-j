@@ -72,7 +72,7 @@ make run
 | F09 | Game Flow | Done |
 | B01 | GUI | Done |
 | B02 | Bomb Kick | Not started |
-| B03 | Map Maker | Not started |
+| B03 | Map Maker | On Progress |
 | B04 | Local Multiplayer | Not started |
 | B05 | Design Pattern | Done |
 | BX1 | Extra Power-Up | Not started |
