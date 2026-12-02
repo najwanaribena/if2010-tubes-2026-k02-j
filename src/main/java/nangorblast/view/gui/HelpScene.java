@@ -11,7 +11,7 @@ import nangorblast.view.audio.SoundPlayer;
 final class HelpScene implements RetroCanvas.Scene {
 
     private static final String[][] CONTROLS = {
-        {"WASD", "GERAK"},
+        {"WASD", "GERAK / TENDANG BOMB"},
         {"SPACE/B", "PASANG BOMB"},
         {"E", "GANTI JENIS BOMB"},
         {"Q", "LEDAKKAN REMOTE BOMB"},
