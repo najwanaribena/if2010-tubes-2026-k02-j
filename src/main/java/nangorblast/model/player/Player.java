@@ -34,13 +34,13 @@ import nangorblast.model.powerup.PowerUp;
  * muncul kembali (F01.2.2 &amp; F01.2.4), memasang/mengganti/meledakkan bomb (F01.2.5 &amp; F02.3),
  * menendang bomb (bonus B02), serta menerima efek Power-Up (F06).
  *
- *<p><b>Kesesuaian dengan spesifikasi F01.1</b> (atribut wajib):
+ * <p><b>Kesesuaian dengan spesifikasi F01.1</b> (atribut wajib):
  * position &amp; active (diwarisi dari {@link Entity}), direction, lives, bombCapacity,
  * activeBombs, blastRange, speed, invulnerable, remoteUnlocked. Semuanya ada di bawah.
  * Nilai awal sesuai spesifikasi: 3 nyawa, kapasitas bomb 1, jangkauan ledakan 1 tile;
  * maksimum 5 nyawa, kapasitas 3, jangkauan 5 tile.
  *
- *<p>Atribut sesuai F01.1. {@code id} dipakai untuk membedakan player 1 dan player 2
+ * <p>Atribut sesuai F01.1. {@code id} dipakai untuk membedakan player 1 dan player 2
  * (persiapan bonus B04 Local Multiplayer). {@code character} adalah karakter pilihan pemain
  * (bonus BX3); karakter hanya mengubah kecepatan awal dan kemampuan menendang bomb.
  *
@@ -119,7 +119,6 @@ public class Player extends Entity implements Damageable {
      * restart supaya pemain tidak perlu memilih ulang.
      */
     private PlayerCharacter character = PlayerCharacter.defaultCharacter();
-    
     /** Jumlah tick dalam satu detik, dipakai untuk mengubah durasi detik menjadi tick. */
     private int ticksPerSecond = DEFAULT_TICKS_PER_SECOND;
     /** Arah terakhir yang dihadapi Player. */
@@ -252,13 +251,13 @@ public class Player extends Entity implements Damageable {
     public PlayerCharacter getCharacter() {
         return character;
     }
-    
+
     // ---- aksi player (dipanggil dari Command) ----
 
     /**
      * F01.2.1 - Menggerakkan Player satu tile ke arah tertentu.
      *
-     *<p><b>Sesuai spesifikasi:</b>
+     * <p><b>Sesuai spesifikasi:</b>
      * <ul>
      *   <li>F01.2.1 poin 1 - bisa bergerak ke atas/bawah/kiri/kanan (WASD) secara real-time.</li>
      *   <li>F01.2.1 poin 2 - tidak bisa menembus block, enemy, bomb aktif, atau batas map.</li>
@@ -399,7 +398,7 @@ public class Player extends Entity implements Damageable {
     /**
      * B02 - Bomb Kick: menendang bomb yang ada tepat di depan Player.
      *
-     * <p><b>Cara kerja:</b> pemain cukup berjalan ke arah bomb. Kalau
+     * <p><b>Cara kerja (bahasa sederhana):</b> pemain cukup berjalan ke arah bomb. Kalau
      * karakternya bisa menendang, bomb akan meluncur lurus ke arah itu sampai menabrak
      * sesuatu. Selama meluncur, sumbu bomb (fuse) tetap berjalan seperti biasa, jadi bomb
      * bisa meledak di tengah jalan. Perpindahan bombnya sendiri diatur oleh
@@ -636,7 +635,7 @@ public class Player extends Entity implements Damageable {
      *
      * Efek Power-Up tidak dihapus ketika respawn.
      *
-     ** <p><b>Sesuai spesifikasi:</b> F01.2.2 poin 1 (kehilangan 1 nyawa), poin 3 (kebal saat
+     * <p><b>Sesuai spesifikasi:</b> F01.2.2 poin 1 (kehilangan 1 nyawa), poin 3 (kebal saat
      * invulnerable), poin 4 &amp; F01.2.4 (respawn di titik spawn + kebal 1,5 detik),
      * poin 5 (nyawa habis = Player kalah, GameRules lalu menetapkan LOSE),
      * F06.3 poin 5 (Power-Up tidak hilang saat kehilangan nyawa).
@@ -969,12 +968,25 @@ public class Player extends Entity implements Damageable {
         }
     }
 
-    /** F06.2 Speed Up: menambah kecepatan gerak +50% dari awal, maks +100% (2.0). */
+    /**
+     * F06.2 Speed Up: menambah kecepatan gerak +50% dari kecepatan AWAL, maksimum +100%.
+     *
+     * <p>Contoh karakter standar (awal 1.0): 1.0 -&gt; 1.5 -&gt; 2.0 (mentok).
+     * Contoh MEBEL (awal 1.25): 1.25 -&gt; 1.875 -&gt; 2.5 (mentok). Jadi aturan "+50% dari
+     * kecepatan awal, maksimum 100%" tetap sama untuk semua karakter (BX3).
+     */
     public void increaseSpeed() {
-        if (speed < MAX_SPEED) {
-            speed = Math.min(speed + (0.5 * INITIAL_SPEED), MAX_SPEED);
+        double base = character.getBaseSpeed();
+        double max = getMaxSpeed();
+        if (speed < max) {
+            speed = Math.min(speed + (SPEED_UP_FRACTION * base), max);
             log.info("Player {} speed meningkat menjadi {}", id, speed);
         }
+    }
+
+    /** Kecepatan maksimum karakter ini: 2 x kecepatan awal (F06.2, +100%). */
+    public double getMaxSpeed() {
+        return character.getBaseSpeed() * MAX_SPEED_MULTIPLIER;
     }
 
     /** F06.2 Remote Detonator: membuka kemampuan menggunakan Remote Bomb. */
