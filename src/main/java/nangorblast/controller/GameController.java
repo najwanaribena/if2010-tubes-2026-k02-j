@@ -5,6 +5,7 @@ import org.slf4j.LoggerFactory;
 
 import nangorblast.model.achievement.AchievementStore;
 import nangorblast.model.achievement.AchievementTracker;
+import nangorblast.model.player.PlayerCharacter;
 import nangorblast.model.event.GameEvent;
 import nangorblast.model.game.GameContext;
 import nangorblast.model.game.GameInitializer;
