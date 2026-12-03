@@ -27,6 +27,7 @@ import org.slf4j.LoggerFactory;
 
 import nangorblast.model.achievement.Achievement;
 import nangorblast.model.achievement.AchievementStore;
+import nangorblast.model.leaderboard.LeaderboardEntry;
 import nangorblast.model.map.GameMap;
 import nangorblast.model.player.PlayerCharacter;
 import nangorblast.view.BoardSnapshot;
@@ -59,6 +60,8 @@ final class GameWindow {
     private final AchievementsScene achievementsScene;
     private final MapSelectScene mapSelectScene;
     private final MapMakerScene mapMakerScene;
+    private final PlayerNameScene playerNameScene;
+    private final LeaderboardScene leaderboardScene;
     private final AchievementToast toast;
     private final Set<Integer> heldKeys = new HashSet<>();
     private final KeyEventDispatcher dispatcher = this::dispatch;
@@ -78,6 +81,8 @@ final class GameWindow {
         this.achievementsScene = new AchievementsScene(audio);
         this.mapSelectScene = new MapSelectScene(audio);
         this.mapMakerScene = new MapMakerScene(audio);
+        this.playerNameScene = new PlayerNameScene(audio);
+        this.leaderboardScene = new LeaderboardScene(audio);
         this.toast = new AchievementToast(audio, canvas::repaint);
         canvas.setToast(toast);
         frame.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
@@ -127,6 +132,26 @@ final class GameWindow {
         Consumer<Boolean> done = once(ignored -> onExit.run());
         setKeyHandler(mapMakerScene.prepare(actions, () -> done.accept(true)));
         canvas.setScene(mapMakerScene);
+    }
+
+    /** BX4 - Input nama pemain mode 1 player; {@code onDone} menerima null jika dibatalkan (ESC). */
+    void showPlayerNameInput(String initialName, Consumer<String> onDone) {
+        setKeyHandler(playerNameScene.prepare(initialName, once(onDone)));
+        canvas.setScene(playerNameScene);
+    }
+
+    /** BX4 - Layar Leaderboard; {@code onDone} menerima true jika reset, false jika kembali. */
+    void showLeaderboard(List<LeaderboardEntry> entries, Consumer<Boolean> onDone) {
+        setKeyHandler(leaderboardScene.prepare(entries, once(onDone)));
+        canvas.setScene(leaderboardScene);
+    }
+
+    /** BX4 - Layar Leaderboard pasca-match dengan sorotan kuning pada run saat ini. */
+    void showPostMatchLeaderboard(List<LeaderboardEntry> entries, LeaderboardEntry currentRun,
+                                  int rank, Runnable onDone) {
+        Consumer<Boolean> done = once(ignored -> onDone.run());
+        setKeyHandler(leaderboardScene.preparePostMatch(entries, currentRun, rank, () -> done.accept(true)));
+        canvas.setScene(leaderboardScene);
     }
 
     void showHowToPlay(Runnable onBack) {

@@ -6,6 +6,7 @@ import java.util.function.Function;
 import nangorblast.model.achievement.AchievementStore;
 import nangorblast.model.game.GameContext;
 import nangorblast.model.game.GameState;
+import nangorblast.model.leaderboard.LeaderboardEntry;
 import nangorblast.model.map.GameMap;
 import nangorblast.model.player.PlayerCharacter;
 
@@ -54,6 +55,39 @@ public interface GameView extends AutoCloseable {
     /** B03 - Tampilkan editor Map Maker; kembali ke menu utama setelah pemain keluar. */
     default void showMapMaker(MapMakerActions actions) {
         // default: tidak ada editor
+    }
+
+    /**
+     * BX4 - Meminta pemain memasukkan nama setelah match selesai di mode 1 player untuk disimpan
+     * ke leaderboard.
+     *
+     * @param initialName nama terakhir yang dipakai di sesi ini (boleh kosong/null)
+     * @return nama yang dimasukkan pemain, atau null jika pemain menekan ESC untuk melewati
+     */
+    default String showPlayerNameInput(String initialName) {
+        return initialName == null || initialName.isBlank() ? "PLAYER" : initialName;
+    }
+
+    /**
+     * BX4 - Tampilkan daftar skor tertinggi Leaderboard.
+     *
+     * @return true jika pemain meminta reset leaderboard (controller mereset lalu menampilkan lagi),
+     *         false jika pemain kembali ke menu utama
+     */
+    default boolean showLeaderboard(List<LeaderboardEntry> entries) {
+        return false;
+    }
+
+    /**
+     * BX4 - Tampilkan Leaderboard setelah match selesai (menang atau kalah) dengan sorotan
+     * warna kuning pada skor run yang baru saja selesai.
+     *
+     * @param entries    daftar Top 10 skor terbaru
+     * @param currentRun entri skor dari match yang baru selesai
+     * @param rank       peringkat 1-based jika masuk Top 10, atau -1 jika belum masuk Top 10
+     */
+    default void showPostMatchLeaderboard(List<LeaderboardEntry> entries, LeaderboardEntry currentRun, int rank) {
+        // default: tidak ada tampilan pasca-match
     }
 
     /** F09.1.1 - Tampilkan petunjuk permainan; kembali setelah pemain selesai membaca. */
