@@ -77,6 +77,11 @@ public final class GameConfig {
         return configDir.resolve(mapFile);
     }
 
+    /** B03 - Folder penyimpanan map buatan pemain relatif terhadap folder config. */
+    public Path customMapsDir() {
+        return configDir.resolve("maps").resolve("custom");
+    }
+
     public int tickMillis() {
         return tickMillis;
     }
