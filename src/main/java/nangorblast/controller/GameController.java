@@ -16,6 +16,8 @@ import nangorblast.model.game.GameContext;
 import nangorblast.model.game.GameInitializer;
 import nangorblast.model.game.GameState;
 import nangorblast.model.game.ScoreManager;
+import nangorblast.model.leaderboard.LeaderboardEntry;
+import nangorblast.model.leaderboard.LeaderboardStore;
 import nangorblast.model.map.CustomMapStore;
 import nangorblast.model.map.GameMap;
 import nangorblast.model.map.InvalidMapException;
@@ -48,21 +50,31 @@ public class GameController {
     private final AchievementStore achievements;
     private final CustomMapStore customMapStore;
     private final RandomMapGenerator randomMapGenerator;
+    private final LeaderboardStore leaderboard;
+    private String currentPlayerName = "";
 
     public GameController(GameConfig config, UserInterface ui) {
         this(config, ui, AchievementStore.load(AchievementStore.DEFAULT_PATH));
     }
 
     public GameController(GameConfig config, UserInterface ui, AchievementStore achievements) {
-        this(config, ui, achievements, new CustomMapStore(config.customMapsDir()), new RandomMapGenerator());
+        this(config, ui, achievements, new CustomMapStore(config.customMapsDir()),
+                new RandomMapGenerator(), LeaderboardStore.load(LeaderboardStore.DEFAULT_PATH));
     }
 
     public GameController(GameConfig config, UserInterface ui, AchievementStore achievements,
                           CustomMapStore customMapStore, RandomMapGenerator randomMapGenerator) {
+        this(config, ui, achievements, customMapStore, randomMapGenerator, LeaderboardStore.inMemory());
+    }
+
+    public GameController(GameConfig config, UserInterface ui, AchievementStore achievements,
+                          CustomMapStore customMapStore, RandomMapGenerator randomMapGenerator,
+                          LeaderboardStore leaderboard) {
         this.config = config;
         this.achievements = achievements;
         this.customMapStore = Objects.requireNonNull(customMapStore, "customMapStore tidak boleh null");
         this.randomMapGenerator = Objects.requireNonNull(randomMapGenerator, "randomMapGenerator tidak boleh null");
+        this.leaderboard = Objects.requireNonNull(leaderboard, "leaderboard tidak boleh null");
         this.view = ui.view();
         this.input = ui.input();
         this.initializer = new GameInitializer(config.timerSeconds(), config.ticksPerSecond());
@@ -79,6 +91,7 @@ public class GameController {
             switch (view.showMainMenu()) {
                 case START_GAME -> startGame();
                 case MAP_MAKER -> openMapMaker();
+                case LEADERBOARD -> showLeaderboard();
                 case HOW_TO_PLAY -> view.showHowToPlay();
                 case ACHIEVEMENTS -> showAchievements();
                 case EXIT -> {
@@ -87,6 +100,13 @@ public class GameController {
                     return;
                 }
             }
+        }
+    }
+
+    /** BX4 - Layar Leaderboard; tampil lagi setelah reset supaya pemain melihat hasilnya. */
+    private void showLeaderboard() {
+        while (view.showLeaderboard(leaderboard.topEntries())) {
+            leaderboard.reset();
         }
     }
 
@@ -140,8 +160,8 @@ public class GameController {
     }
 
     /**
-     * F09.1.2, BX3 &amp; B03 - Start Game: pilih karakter, pilih sumber map (default, custom, random),
-     * inisialisasi (F00), lalu mainkan.
+     * F09.1.2, BX3 &amp; B03 - Start Game: pilih karakter, pilih sumber map (default, custom,
+     * random), inisialisasi (F00), lalu mainkan.
      */
     private void startGame() {
         // BX3 - pilih karakter dulu; Escape di layar pilih karakter kembali ke menu utama
@@ -213,7 +233,10 @@ public class GameController {
         }
     }
 
-    /** F09.4 - Permainan berakhir: beri bonus jika menang, lalu tampilkan skor akhir. */
+    /**
+     * F09.4 &amp; BX4 - Permainan berakhir: beri bonus jika menang, tampilkan skor akhir, lalu
+     * di mode 1 player minta nama untuk disimpan ke leaderboard dan tampilkan hasilnya.
+     */
     private void finishGame(GameState result) {
         if (result == GameState.WIN) {
             scoreManager.applyWinBonus();
@@ -225,6 +248,21 @@ public class GameController {
         });
         log.info("Permainan selesai: {} dengan skor {}", result, finalScore);
         view.showGameOver(result, finalScore);
+
+        int activePlayerCount = context.read(() -> context.getPlayers().size());
+        if (config.playerCount() != 1 || activePlayerCount != 1) {
+            return;
+        }
+        String enteredName = view.showPlayerNameInput(currentPlayerName);
+        if (enteredName == null || enteredName.isBlank()) {
+            return;
+        }
+        String normalizedName = LeaderboardStore.normalizeName(enteredName);
+        currentPlayerName = normalizedName;
+        boolean win = result == GameState.WIN;
+        int rank = leaderboard.record(normalizedName, finalScore, win);
+        LeaderboardEntry currentRun = new LeaderboardEntry(normalizedName, Math.max(0, finalScore), win);
+        view.showPostMatchLeaderboard(leaderboard.topEntries(), currentRun, rank);
     }
 
     /**
