@@ -5,9 +5,12 @@ Tugas Besar IF2010 Pemrograman Berorientasi Objek, K02 Kelompok J.
 Nangor Blast adalah bomber game berbasis GUI yang dibuat dengan Java Swing. Pemain memilih karakter, lalu bermain di map Green Garden untuk mengalahkan semua Normal Enemy dan Boss Draco, kemudian mencapai exit sebelum timer habis.
 
 <p>
-  <img src=".github/screenshots/menu.png" alt="Main menu" width="32%">
-  <img src=".github/screenshots/game.png" alt="Game" width="32%">
-  <img src=".github/screenshots/how-to-play.png" alt="How to Play" width="32%">
+  <img src=".github/screenshots/menu.png" alt="Main menu" width="49%">
+  <img src=".github/screenshots/game.png" alt="Game" width="49%">
+</p>
+<p>
+  <img src=".github/screenshots/coop.png" alt="Co-op" width="49%">
+  <img src=".github/screenshots/map-maker.png" alt="Map Maker" width="49%">
 </p>
 
 ## Requirements
