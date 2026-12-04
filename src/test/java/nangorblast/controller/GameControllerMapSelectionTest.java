@@ -26,6 +26,7 @@ import nangorblast.model.map.GameMap;
 import nangorblast.model.map.InvalidMapException;
 import nangorblast.model.map.MapDraft;
 import nangorblast.model.map.RandomMapGenerator;
+import nangorblast.model.player.PlayerCharacter;
 import nangorblast.util.ConfigException;
 import nangorblast.util.GameConfig;
 import nangorblast.view.Command;
@@ -36,6 +37,7 @@ import nangorblast.view.MapMakerActions;
 import nangorblast.view.MenuOption;
 import nangorblast.view.PauseOption;
 import nangorblast.view.PlayerCommand;
+import nangorblast.view.PlayerMode;
 import nangorblast.view.UserInterface;
 
 /** Pengujian alur B03 di {@link GameController}: Map Maker dan pilihan Default/Custom/Random map. */
@@ -72,13 +74,13 @@ class GameControllerMapSelectionTest {
     }
 
     @Test
-    void playsRandomMapAndSupportsBackFromMapSelect(@TempDir Path tempDir) throws ConfigException {
+    void backFromMapSelectReturnsToCharacterSelectThenPlaysRandomMap(@TempDir Path tempDir) throws ConfigException {
         GameConfig config = testConfig();
         CustomMapStore store = new CustomMapStore(tempDir.resolve("custom"));
         AtomicReference<GameMap> playedMap = new AtomicReference<>();
 
         ScriptedView view = new ScriptedView(
-                List.of(MenuOption.START_GAME, MenuOption.START_GAME, MenuOption.EXIT),
+                List.of(MenuOption.START_GAME, MenuOption.EXIT),
                 List.of(new MapChoice.Back(), new MapChoice.Random()),
                 actions -> { },
                 context -> playedMap.compareAndSet(null, context.read(context::getCurrentMap)));
@@ -89,6 +91,8 @@ class GameControllerMapSelectionTest {
         controller.run();
 
         assertNull(view.lastError);
+        // KEMBALI di Pilih Map membuka Pilih Karakter lagi, bukan menu utama
+        assertEquals(2, view.characterSelects);
         assertTrue(playedMap.get() != null);
         assertEquals(1, playedMap.get().countSymbols(GameMap.PLAYER));
         assertEquals(5, playedMap.get().countSymbols(GameMap.NORMAL_ENEMY));
@@ -119,6 +123,7 @@ class GameControllerMapSelectionTest {
         private final Consumer<MapMakerActions> mapMakerScript;
         private final Consumer<GameContext> onRender;
         String lastError;
+        int characterSelects;
 
         ScriptedView(List<MenuOption> menuChoices, List<MapChoice> mapChoices,
                      Consumer<MapMakerActions> mapMakerScript, Consumer<GameContext> onRender) {
@@ -137,6 +142,12 @@ class GameControllerMapSelectionTest {
         public MapChoice showMapSelect(GameMap defaultMapPreview, List<String> customMaps,
                                        Function<String, GameMap> customMapPreview) {
             return mapChoices.isEmpty() ? new MapChoice.Back() : mapChoices.poll();
+        }
+
+        @Override
+        public PlayerCharacter showCharacterSelect(PlayerMode mode, int playerId) {
+            characterSelects++;
+            return PlayerCharacter.defaultCharacter();
         }
 
         @Override

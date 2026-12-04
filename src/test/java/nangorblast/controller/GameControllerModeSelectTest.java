@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedList;
 import java.util.List;
@@ -20,6 +21,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import nangorblast.model.achievement.AchievementStore;
+import nangorblast.model.game.Difficulty;
 import nangorblast.model.game.GameContext;
 import nangorblast.model.game.GameState;
 import nangorblast.model.map.CustomMapStore;
@@ -74,6 +76,33 @@ class GameControllerModeSelectTest {
         assertEquals(2, view.mainMenuShown);
     }
 
+    @Test
+    void escapeOnDifficultyGoesBackToModeSelect(@TempDir Path tempDir) throws ConfigException {
+        AtomicInteger players = new AtomicInteger(-1);
+        ScriptedView view = new ScriptedView(List.of(PlayerMode.TWO_PLAYER, PlayerMode.ONE_PLAYER),
+                context -> players.compareAndSet(-1, context.read(() -> context.getPlayers().size())));
+        view.difficulties.add(null);
+
+        run(view, tempDir);
+
+        assertEquals(2, view.modeSelects);
+        assertEquals(1, players.get());
+    }
+
+    @Test
+    void escapeOnSecondCharacterGoesBackToFirstCharacter(@TempDir Path tempDir) throws ConfigException {
+        AtomicInteger players = new AtomicInteger(-1);
+        ScriptedView view = new ScriptedView(List.of(PlayerMode.TWO_PLAYER),
+                context -> players.compareAndSet(-1, context.read(() -> context.getPlayers().size())));
+        view.characters.addAll(Arrays.asList(PlayerCharacter.defaultCharacter(), null));
+
+        run(view, tempDir);
+
+        assertEquals(List.of(1, 2, 1, 2), view.characterSelectFor);
+        assertEquals(1, view.modeSelects);
+        assertEquals(2, players.get());
+    }
+
     private static void run(ScriptedView view, Path tempDir) throws ConfigException {
         Properties props = new Properties();
         props.setProperty("map.file", "maps/map_a.txt");
@@ -103,7 +132,11 @@ class GameControllerModeSelectTest {
         private final Queue<PlayerMode> modes;
         private final Consumer<GameContext> onRender;
         int mainMenuShown;
+        int modeSelects;
         final List<Integer> characterSelectFor = new ArrayList<>();
+        /** Jawaban berikutnya untuk Pilih Kesulitan / Karakter; null = ESC, kosong = pilihan bawaan. */
+        final Queue<Difficulty> difficulties = new LinkedList<>();
+        final Queue<PlayerCharacter> characters = new LinkedList<>();
 
         ScriptedView(List<PlayerMode> modes, Consumer<GameContext> onRender) {
             this.modes = new LinkedList<>(modes);
@@ -118,13 +151,19 @@ class GameControllerModeSelectTest {
 
         @Override
         public PlayerMode showModeSelect() {
+            modeSelects++;
             return modes.poll();
+        }
+
+        @Override
+        public Difficulty showDifficultySelect() {
+            return difficulties.isEmpty() ? Difficulty.defaultDifficulty() : difficulties.poll();
         }
 
         @Override
         public PlayerCharacter showCharacterSelect(PlayerMode mode, int playerId) {
             characterSelectFor.add(playerId);
-            return PlayerCharacter.defaultCharacter();
+            return characters.isEmpty() ? PlayerCharacter.defaultCharacter() : characters.poll();
         }
 
         @Override

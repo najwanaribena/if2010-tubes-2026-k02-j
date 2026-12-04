@@ -144,9 +144,8 @@ final class CharacterSelectScene implements RetroCanvas.Scene, KeyHandler {
         if (message != null) {
             p.textCentered(message, 196, Palette.RED, 1);
         }
-        // B04 - setelah Player 1 memilih, giliran Player 2, jadi Enter belum langsung mulai
-        String next = coop && playerId == 1 ? "ENTER LANJUT" : "ENTER MULAI";
-        p.textCentered("KIRI/KANAN PILIH   " + next, 214, Palette.GRAY, 1);
+        // setelah karakter masih ada Pilih Karakter P2 (B04) atau Pilih Map (B03)
+        p.textCentered("KIRI/KANAN PILIH   ENTER LANJUT", 214, Palette.GRAY, 1);
         p.textCentered("ESC KEMBALI", 225, Palette.GRAY, 1);
     }
 
