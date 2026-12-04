@@ -7,6 +7,7 @@ import java.util.function.Consumer;
 
 import nangorblast.model.bomb.BombType;
 import nangorblast.model.map.GameMap;
+import nangorblast.model.player.Player;
 import nangorblast.view.BoardSnapshot;
 import nangorblast.view.BoardSnapshot.Actor;
 import nangorblast.view.BoardSnapshot.BossStatus;
@@ -26,19 +27,9 @@ final class GameScene implements RetroCanvas.Scene {
     private static final int LEFT = BOARD_X;
     private static final int RIGHT = BOARD_X + GameMap.WIDTH * Sprites.TILE;
 
-    /** Lama ikon Power-Up tampil di atas pemain setelah diambil, dalam milidetik. */
-    private static final long PICKUP_MILLIS = 900;
-    /** Jarak ikon naik selama tampil, dalam pixel. */
-    private static final int PICKUP_RISE = 6;
-
     private final SoundPlayer audio;
     private BoardSnapshot snapshot;
     private RetroCanvas.Scene overlay;
-    /** Ikon Power-Up yang baru diambil; hanya disentuh dari Event Dispatch Thread. */
-    private final List<Pickup> pickups = new ArrayList<>();
-
-    private record Pickup(int playerId, Item item, long startMillis) {
-    }
 
     GameScene(SoundPlayer audio) {
         this.audio = audio;
@@ -50,12 +41,6 @@ final class GameScene implements RetroCanvas.Scene {
 
     void hideOverlay() {
         overlay = null;
-    }
-
-    /** F06 &amp; BX1 - Ikon Power-Up muncul di atas pemain yang mengambilnya. Satu ikon per pemain. */
-    void showPickup(int playerId, Item item, long now) {
-        pickups.removeIf(pickup -> pickup.playerId() == playerId);
-        pickups.add(new Pickup(playerId, item, now));
     }
 
     /** F09.5 - P atau Esc juga melanjutkan permainan. */
@@ -99,7 +84,7 @@ final class GameScene implements RetroCanvas.Scene {
         }
         drawStatus(p, s);
         drawBoard(p, s, time);
-        drawPickups(p, s, time);
+        drawActivePowerUps(p, s);
         if (overlay != null) {
             overlay.draw(p, time);
         }
@@ -183,21 +168,70 @@ final class GameScene implements RetroCanvas.Scene {
         }
     }
 
-    /** Ikon mengikuti pemain, naik perlahan, lalu hilang setelah {@link #PICKUP_MILLIS}. */
-    private void drawPickups(Pixels p, BoardSnapshot s, long time) {
-        pickups.removeIf(pickup -> time - pickup.startMillis() >= PICKUP_MILLIS);
-        for (Pickup pickup : pickups) {
-            s.players().stream()
-                    .filter(player -> player.id() == pickup.playerId() && player.position() != null)
-                    .findFirst()
-                    .ifPresent(player -> {
-                        long age = Math.max(0, time - pickup.startMillis());
-                        int rise = (int) (age * PICKUP_RISE / PICKUP_MILLIS);
-                        int x = BOARD_X + player.position().x() * Sprites.TILE;
-                        int y = BOARD_Y + player.position().y() * Sprites.TILE - Sprites.TILE + 2 - rise;
-                        Sprites.item(p, pickup.item(), x, y, time);
-                    });
+    /** Satu ikon Power-Up aktif di HUD; {@code level} 0 berarti tanpa angka. */
+    private record ActivePowerUp(Item item, int level) {
+    }
+
+    private static final int POWER_UP_Y = BOARD_Y + GameMap.HEIGHT * Sprites.TILE + 6;
+    private static final int POWER_UP_ICON = 10;
+    private static final int POWER_UP_GAP = 3;
+
+    /**
+     * F06 &amp; BX1 - Power-Up yang sedang aktif, di bawah papan. Satu pemain rata kiri; di mode
+     * co-op P1 rata kiri dan P2 rata kanan, sama seperti baris HUD di atas.
+     */
+    private static void drawActivePowerUps(Pixels p, BoardSnapshot s) {
+        List<PlayerStatus> players = s.players();
+        for (PlayerStatus player : players) {
+            List<ActivePowerUp> active = activePowerUps(player);
+            int width = 0;
+            for (ActivePowerUp powerUp : active) {
+                width += entryWidth(powerUp) + POWER_UP_GAP;
+            }
+            int x = player.id() == 2 ? RIGHT - Math.max(0, width - POWER_UP_GAP) : LEFT;
+            for (ActivePowerUp powerUp : active) {
+                Sprites.hudItem(p, powerUp.item(), x, POWER_UP_Y);
+                if (powerUp.level() > 0) {
+                    p.text(String.valueOf(powerUp.level()), x + POWER_UP_ICON + 1, POWER_UP_Y + 2, Palette.WHITE);
+                }
+                x += entryWidth(powerUp) + POWER_UP_GAP;
+            }
         }
+    }
+
+    private static int entryWidth(ActivePowerUp powerUp) {
+        return POWER_UP_ICON + (powerUp.level() > 0 ? 1 + BitmapFont.width(String.valueOf(powerUp.level()), 1) : 0);
+    }
+
+    private static List<ActivePowerUp> activePowerUps(PlayerStatus player) {
+        List<ActivePowerUp> active = new ArrayList<>();
+        int bombUps = player.bombCapacity() - Player.INITIAL_BOMB_CAPACITY;
+        int fireUps = player.blastRange() - Player.INITIAL_BLAST_RANGE;
+        if (bombUps > 0) {
+            active.add(new ActivePowerUp(Item.BOMB_UP, bombUps));
+        }
+        if (fireUps > 0) {
+            active.add(new ActivePowerUp(Item.FIRE_UP, fireUps));
+        }
+        if (player.speedLevel() > 0) {
+            active.add(new ActivePowerUp(Item.SPEED_UP, player.speedLevel()));
+        }
+        if (player.remoteUnlocked()) {
+            active.add(new ActivePowerUp(Item.REMOTE_DETONATOR, 0));
+        }
+        if (player.shielded()) {
+            active.add(new ActivePowerUp(Item.SHIELD, 0));
+        }
+        if (player.pierceLevel() > 0) {
+            active.add(new ActivePowerUp(Item.PIERCE_BOMB, player.pierceLevel()));
+        }
+        if (player.doubleBomb()) {
+            active.add(new ActivePowerUp(Item.DOUBLE_BOMB, 0));
+        }
+        if (player.diagonalBlast()) {
+            active.add(new ActivePowerUp(Item.DIAGONAL_BLAST, 0));
+        }
+        return active;
     }
 
     private void drawActor(Pixels p, BoardSnapshot s, int x, int y, long time) {

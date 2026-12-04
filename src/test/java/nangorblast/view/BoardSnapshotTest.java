@@ -167,6 +167,28 @@ class BoardSnapshotTest {
     }
 
     @Test
+    void capturesActivePowerUpsForHud() {
+        PlayerStatus fresh = capture().players().get(0);
+        assertEquals(0, fresh.speedLevel());
+        assertEquals(0, fresh.pierceLevel());
+        assertFalse(fresh.doubleBomb());
+        assertFalse(fresh.diagonalBlast());
+
+        Player player = context.getPlayer();
+        player.increaseSpeed();
+        player.increaseSpeed();
+        player.increasePierceLevel();
+        player.unlockDoubleBomb();
+        player.unlockDiagonalBlast();
+        PlayerStatus status = capture().players().get(0);
+
+        assertEquals(2, status.speedLevel());
+        assertEquals(1, status.pierceLevel());
+        assertTrue(status.doubleBomb());
+        assertTrue(status.diagonalBlast());
+    }
+
+    @Test
     void snapshotIsNotAffectedByLaterChanges() {
         BoardSnapshot before = capture();
         context.getPlayer().setPosition(new Position(2, 1));

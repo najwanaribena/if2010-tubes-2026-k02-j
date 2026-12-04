@@ -185,10 +185,6 @@ final class GameWindow {
     }
 
     /** BX6 - Notifikasi achievement baru; antre jika notifikasi lain masih tampil. */
-    void notifyPowerUp(int playerId, BoardSnapshot.Item item) {
-        gameScene.showPickup(playerId, item, System.currentTimeMillis());
-    }
-
     void notifyAchievement(Achievement achievement) {
         toast.show(achievement);
         canvas.repaint();

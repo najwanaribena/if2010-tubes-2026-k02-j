@@ -24,7 +24,6 @@ import nangorblast.model.map.GameMap;
 import nangorblast.model.player.Player;
 import nangorblast.model.player.PlayerCharacter;
 import nangorblast.model.powerup.PowerUp;
-import nangorblast.model.powerup.PowerUpType;
 
 /**
  * F09.3 Print Map - salinan immutable dari kondisi permainan untuk satu frame.
@@ -56,7 +55,8 @@ public final class BoardSnapshot {
     public record PlayerStatus(int id, Position position, Direction facing, int lives, BombType selectedBomb,
                                boolean remoteUnlocked, int activeBombs, int bombCapacity, int blastRange,
                                double speed, boolean invulnerable, boolean alive, PlayerCharacter character,
-                               boolean shielded) {
+                               boolean shielded, int speedLevel, int pierceLevel, boolean doubleBomb,
+                               boolean diagonalBlast) {
     }
 
     public record BossStatus(String name, Position position, int health, int maxHealth, boolean active) {
@@ -129,7 +129,8 @@ public final class BoardSnapshot {
                     player.getLives(), player.getSelectedBombType(), player.isRemoteUnlocked(),
                     player.getActiveBombs(), player.getBombCapacity(), player.getBlastRange(),
                     player.getSpeed(), player.isInvulnerable(), alive, player.getCharacter(),
-                    player.hasShield()));
+                    player.hasShield(), speedLevelOf(player), player.getPierceLevel(),
+                    player.hasDoubleBomb(), player.hasDiagonalBlast()));
             if (alive) {
                 s.set(s.actors, player.getPosition(), player.getId() == 2 ? Actor.PLAYER_2 : Actor.PLAYER_1);
             }
@@ -202,6 +203,12 @@ public final class BoardSnapshot {
         }
     }
 
+    /** Jumlah Speed Up yang sudah diambil (0-2); tiap Speed Up menambah 50% kecepatan awal (F06.2). */
+    private static int speedLevelOf(Player player) {
+        double base = player.getCharacter().getBaseSpeed();
+        return (int) Math.round((player.getSpeed() / base - 1.0) / 0.5);
+    }
+
     private static Terrain terrainOf(Block block) {
         if (block instanceof ReinforcedBlock) {
             return Terrain.REINFORCED;
@@ -221,12 +228,7 @@ public final class BoardSnapshot {
     }
 
     private static Item itemOf(PowerUp powerUp) {
-        return itemOf(powerUp.getType());
-    }
-
-    /** Gambar yang dipakai untuk jenis Power-Up {@code type}, di map maupun saat diambil. */
-    public static Item itemOf(PowerUpType type) {
-        return switch (type) {
+        return switch (powerUp.getType()) {
             case BOMB_UP -> Item.BOMB_UP;
             case FIRE_UP -> Item.FIRE_UP;
             case SPEED_UP -> Item.SPEED_UP;

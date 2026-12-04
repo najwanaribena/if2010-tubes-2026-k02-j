@@ -307,6 +307,28 @@ final class Sprites {
 
     // ---- item ----
 
+    /** Ikon Power-Up kecil (10x10) untuk HUD; Item yang bukan Power-Up tidak digambar. */
+    static void hudItem(Pixels p, Item item, int x, int y) {
+        String[] icon = switch (item) {
+            case BOMB_UP -> ICON_BOMB_UP;
+            case FIRE_UP -> ICON_FIRE_UP;
+            case SPEED_UP -> ICON_SPEED_UP;
+            case REMOTE_DETONATOR -> ICON_REMOTE;
+            case HEART -> ICON_HEART;
+            case SHIELD -> ICON_SHIELD;
+            case PIERCE_BOMB -> ICON_PIERCE;
+            case DOUBLE_BOMB -> ICON_DOUBLE_BOMB;
+            case DIAGONAL_BLAST -> ICON_DIAGONAL;
+            default -> null;
+        };
+        if (icon == null) {
+            return;
+        }
+        p.fill(x, y, 10, 10, Palette.BLACK);
+        p.fill(x + 1, y + 1, 8, 8, Palette.BLUE);
+        p.sprite(icon, x + 1, y + 1);
+    }
+
     static void item(Pixels p, Item item, int x, int y, long time) {
         switch (item) {
             case NONE -> {
