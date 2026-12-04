@@ -13,7 +13,10 @@ import nangorblast.model.player.Player;
  *
  * <ul>
  *   <li>LOSE: seluruh player kehabisan nyawa, atau timer mencapai 0.</li>
- *   <li>WIN: seluruh Normal Enemy dan Boss dikalahkan, dan ada player hidup di pintu keluar.</li>
+ *   <li>WIN (1 pemain, F09.4): seluruh Normal Enemy dan Boss dikalahkan, dan player mencapai
+ *       pintu keluar.</li>
+ *   <li>WIN (2 pemain, B04 poin 8): seluruh Boss Enemy dikalahkan dan setidaknya satu pemain
+ *       yang masih aktif mencapai pintu keluar.</li>
  * </ul>
  * LOSE diperiksa lebih dulu, jadi player yang mencapai exit tepat saat timer habis tetap kalah.
  * Pemanggil wajib memegang read lock GameContext.
@@ -31,11 +34,22 @@ public final class GameRules {
             return Optional.of(GameState.LOSE);
         }
 
-        boolean enemiesCleared = context.getEnemies().stream().noneMatch(Enemy::isActive);
-        if (enemiesCleared && playerAtExit(context)) {
+        if (isExitOpen(context) && playerAtExit(context)) {
             return Optional.of(GameState.WIN);
         }
         return Optional.empty();
+    }
+
+    /**
+     * Apakah syarat musuh untuk menang sudah terpenuhi, sehingga pintu keluar terbuka.
+     * Mode 1 pemain menuntut semua enemy kalah (F09.4), mode 2 pemain cukup semua Boss
+     * (B04 poin 8). Dipakai juga oleh View untuk menggambar pintu keluar yang terbuka.
+     */
+    public static boolean isExitOpen(GameContext context) {
+        boolean coop = context.getPlayers().size() > 1;
+        return context.getEnemies().stream()
+                .filter(enemy -> !coop || enemy.isBoss())
+                .noneMatch(Enemy::isActive);
     }
 
     private static boolean playerAtExit(GameContext context) {

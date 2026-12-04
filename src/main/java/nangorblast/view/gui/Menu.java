@@ -50,6 +50,11 @@ final class Menu implements KeyHandler {
         locked = false;
     }
 
+    /** Indeks opsi yang sedang disorot kursor. */
+    int selected() {
+        return selected;
+    }
+
     @Override
     public void keyPressed(KeyEvent e, boolean repeat) {
         int code = e.getKeyCode();

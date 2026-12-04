@@ -31,11 +31,23 @@ public interface GameView extends AutoCloseable {
     MenuOption showMainMenu();
 
     /**
-     * BX3 - Tampilkan layar pilih karakter setelah Start Game.
+     * B04 - Tampilkan layar pilih mode (1 atau 2 pemain), layar pertama setelah Start Game.
      *
+     * @return mode yang dipilih, atau null jika pemain membatalkan (kembali ke menu)
+     */
+    default PlayerMode showModeSelect() {
+        return PlayerMode.ONE_PLAYER;
+    }
+
+    /**
+     * BX3 - Tampilkan layar pilih karakter setelah Start Game. Pada mode 2 pemain (B04)
+     * layar ini ditampilkan dua kali, untuk Player 1 lalu Player 2.
+     *
+     * @param mode     mode yang dipilih sebelumnya
+     * @param playerId pemain yang sedang memilih (1 atau 2)
      * @return karakter yang dipilih, atau null jika pemain membatalkan (kembali ke menu)
      */
-    default PlayerCharacter showCharacterSelect() {
+    default PlayerCharacter showCharacterSelect(PlayerMode mode, int playerId) {
         return PlayerCharacter.defaultCharacter();
     }
 

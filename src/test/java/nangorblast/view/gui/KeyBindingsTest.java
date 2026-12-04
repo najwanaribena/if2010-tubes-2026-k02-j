@@ -32,6 +32,33 @@ class KeyBindingsTest {
     }
 
     @Test
+    void playerTwoUsesArrowsAndRightSideKeys() {
+        assertEquals(new PlayerCommand(2, Command.MOVE_UP), bindings.lookup(KeyEvent.VK_UP).orElseThrow());
+        assertEquals(new PlayerCommand(2, Command.MOVE_LEFT), bindings.lookup(KeyEvent.VK_LEFT).orElseThrow());
+        assertEquals(new PlayerCommand(2, Command.MOVE_DOWN), bindings.lookup(KeyEvent.VK_DOWN).orElseThrow());
+        assertEquals(new PlayerCommand(2, Command.MOVE_RIGHT), bindings.lookup(KeyEvent.VK_RIGHT).orElseThrow());
+        assertEquals(new PlayerCommand(2, Command.PLACE_BOMB), bindings.lookup(KeyEvent.VK_ENTER).orElseThrow());
+        assertEquals(new PlayerCommand(2, Command.SWITCH_BOMB_TYPE),
+                bindings.lookup(KeyEvent.VK_SHIFT, KeyEvent.KEY_LOCATION_RIGHT).orElseThrow());
+        assertEquals(new PlayerCommand(2, Command.DETONATE),
+                bindings.lookup(KeyEvent.VK_CONTROL, KeyEvent.KEY_LOCATION_RIGHT).orElseThrow());
+        // cadangan untuk laptop tanpa Ctrl kanan
+        assertEquals(new PlayerCommand(2, Command.DETONATE), bindings.lookup(KeyEvent.VK_PERIOD).orElseThrow());
+    }
+
+    @Test
+    void leftShiftAndCtrlAreNotPlayerTwoKeys() {
+        assertTrue(bindings.lookup(KeyEvent.VK_SHIFT, KeyEvent.KEY_LOCATION_LEFT).isEmpty());
+        assertTrue(bindings.lookup(KeyEvent.VK_CONTROL, KeyEvent.KEY_LOCATION_LEFT).isEmpty());
+    }
+
+    @Test
+    void ordinaryKeysWorkWithLocationLookup() {
+        assertEquals(new PlayerCommand(1, Command.MOVE_UP),
+                bindings.lookup(KeyEvent.VK_W, KeyEvent.KEY_LOCATION_STANDARD).orElseThrow());
+    }
+
+    @Test
     void unknownKeyHasNoCommand() {
         assertTrue(bindings.lookup(KeyEvent.VK_F1).isEmpty());
     }

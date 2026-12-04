@@ -10,14 +10,20 @@ import nangorblast.view.audio.SoundPlayer;
 /** F09.1.2 - Petunjuk permainan: tujuan, kontrol, dan arti tile. */
 final class HelpScene implements RetroCanvas.Scene {
 
+    /** Kolom: aksi, tombol Player 1, tombol Player 2 (B04). Kosong berarti tombol bersama. */
     private static final String[][] CONTROLS = {
-        {"WASD", "GERAK / TENDANG BOMB"},
-        {"SPACE/B", "PASANG BOMB"},
-        {"E", "GANTI JENIS BOMB"},
-        {"Q", "LEDAKKAN REMOTE BOMB"},
-        {"P/ESC", "PAUSE"},
-        {"M", "SUARA ON/OFF"},
+        {"GERAK", "WASD", "PANAH"},
+        {"TENDANG", "JALAN KE BOMB", ""},
+        {"PASANG BOMB", "SPACE/B", "ENTER"},
+        {"GANTI BOMB", "E", "R-SHIFT"},
+        {"REMOTE", "Q", "R-CTRL/."},
+        {"PAUSE", "P/ESC", ""},
+        {"SUARA", "M", ""},
     };
+
+    private static final int ACTION_X = 16;
+    private static final int P1_X = 88;
+    private static final int P2_X = 136;
 
     private interface Icon {
         void draw(Pixels p, int x, int y);
@@ -71,16 +77,19 @@ final class HelpScene implements RetroCanvas.Scene {
         p.text("KALAHKAN SEMUA MUSUH DAN DRACO,", 16, 34, Palette.WHITE);
         p.text("LALU MASUK PINTU KELUAR.", 16, 34 + LINE, Palette.WHITE);
 
+        p.text("P1", P1_X, 54, Palette.LIGHT_BLUE);
+        p.text("P2", P2_X, 54, Palette.RED);
         int y = 64;
         for (String[] control : CONTROLS) {
-            p.text(control[0], 16, y, Palette.YELLOW);
-            p.text(control[1], 72, y, Palette.WHITE);
+            p.text(control[0], ACTION_X, y, Palette.WHITE);
+            p.text(control[1], P1_X, y, Palette.YELLOW);
+            p.text(control[2], P2_X, y, Palette.YELLOW);
             y += LINE;
         }
         drawBombTypes(p, 193, 63);
 
-        drawColumn(p, LEFT, 16, 124);
-        drawColumn(p, RIGHT, 134, 124);
+        drawColumn(p, LEFT, 16, 134);
+        drawColumn(p, RIGHT, 134, 134);
 
         menu.draw(p, 224);
     }

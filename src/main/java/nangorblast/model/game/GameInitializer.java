@@ -1,19 +1,26 @@
 package nangorblast.model.game;
 
+import java.util.ArrayDeque;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
+import java.util.Queue;
 import java.util.Random;
+import java.util.Set;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import nangorblast.model.enemy.Enemy;
 import nangorblast.model.enemy.NormalEnemy;
+import nangorblast.model.entity.Direction;
 import nangorblast.model.entity.Position;
 import nangorblast.model.event.GameEvent;
 import nangorblast.model.map.GameMap;
 import nangorblast.model.player.PlayerCharacter;
 import nangorblast.model.map.InvalidMapException;
 import nangorblast.model.map.MapValidator;
+import nangorblast.model.player.Player;
 
 /**
  * F00 - Inisialisasi dan restart permainan.
@@ -26,6 +33,9 @@ public class GameInitializer {
 
     private static final Logger log = LoggerFactory.getLogger(GameInitializer.class);
 
+    /** Jumlah pemain maksimum (B04 Local Multiplayer). */
+    public static final int MAX_PLAYERS = 2;
+
     private final EntityFactory factory;
     private final int initialTimerSeconds;
 
@@ -35,6 +45,15 @@ public class GameInitializer {
      * tetap sama setelah restart tanpa perlu memilih ulang.
      */
     private PlayerCharacter character = PlayerCharacter.defaultCharacter();
+
+    /**
+     * B04 - Jumlah pemain untuk permainan berikutnya. Nilainya dipertahankan saat restart,
+     * jadi restart dari mode 2 pemain tetap 2 pemain.
+     */
+    private int playerCount = 1;
+
+    /** B04 &amp; BX3 - Karakter Player 2 di mode co-op, dipilih setelah Player 1. */
+    private PlayerCharacter secondCharacter = PlayerCharacter.defaultCharacter();
 
     public GameInitializer(int initialTimerSeconds) {
         this(new EntityFactory(), initialTimerSeconds);
@@ -50,6 +69,22 @@ public class GameInitializer {
     }
 
     /**
+     * B04 - Mengatur jumlah pemain (1 atau 2) untuk {@link #initialize} berikutnya.
+     *
+     * @throws IllegalArgumentException jika jumlah pemain bukan 1 atau 2
+     */
+    public void setPlayerCount(int playerCount) {
+        if (playerCount < 1 || playerCount > MAX_PLAYERS) {
+            throw new IllegalArgumentException("Jumlah pemain harus 1 atau 2, didapat: " + playerCount);
+        }
+        this.playerCount = playerCount;
+    }
+
+    public int getPlayerCount() {
+        return playerCount;
+    }
+
+    /**
      * F00.2 &amp; F00.3 - Memvalidasi map, menyiapkan permainan baru dari {@code map},
      * lalu masuk ke state PLAYING. Jika map tidak valid, {@code context} tidak diubah sama sekali.
      *
@@ -59,10 +94,13 @@ public class GameInitializer {
         MapValidator.validate(map);
         EntityFactory.Entities entities = factory.createAll(map);
         requireOneEnemyPerSpawn(map, entities);
-        // BX3 - karakter pilihan hanya untuk Player 1; Player 2 (B04) memakai karakter standar.
+        // BX3 - karakter pilihan Player 1; karakter Player 2 (B04) dipasang di addSecondPlayer
         entities.players().stream()
                 .filter(player -> player.getId() == 1)
                 .forEach(player -> player.setCharacter(character));
+        if (playerCount == 2) {
+            addSecondPlayer(map, entities.players(), secondCharacter);
+        }
 
         context.write(() -> {
             context.clear();
@@ -90,6 +128,15 @@ public class GameInitializer {
     public PlayerCharacter getCharacter() {
         return character;
     }
+
+    /** B04 &amp; BX3 - Mengatur karakter Player 2 untuk inisialisasi berikutnya (dan restart). */
+    public void setSecondCharacter(PlayerCharacter character) {
+        this.secondCharacter = character == null ? PlayerCharacter.defaultCharacter() : character;
+    }
+
+    public PlayerCharacter getSecondCharacter() {
+        return secondCharacter;
+    }
     
     /**
      * F00.3 poin 3 - Setiap titik spawn Normal Enemy harus menghasilkan tepat satu Normal Enemy
@@ -112,6 +159,47 @@ public class GameInitializer {
             throw new InvalidMapException("Jumlah Normal Enemy (" + spawned.size()
                     + ") tidak sama dengan jumlah titik spawn (" + map.getEnemySpawns().size() + ")");
         }
+    }
+
+    /**
+     * B04 - Map hanya punya satu simbol 'P' (aturan F00.3), jadi Player 2 ditempatkan pada
+     * lantai kosong terdekat dari spawn Player 1. Respawn Player 2 nanti kembali ke titik ini.
+     */
+    private static void addSecondPlayer(GameMap map, List<Player> players, PlayerCharacter character)
+            throws InvalidMapException {
+        Player first = players.get(0);
+        Position spawn = findSecondSpawn(map, first.getSpawnPosition())
+                .orElseThrow(() -> new InvalidMapException(
+                        "Tidak ada lantai kosong di dekat spawn Player 1 untuk Player 2"));
+        Player second = new Player(2, spawn);
+        second.setTicksPerSecond(first.getTicksPerSecond());
+        second.setCharacter(character);
+        players.add(second);
+    }
+
+    /**
+     * Mencari lantai kosong ('.') terdekat dari {@code from} dengan BFS, hanya lewat tile
+     * yang bisa dilalui sejak awal permainan. Dengan begitu Player 2 pasti terhubung dengan
+     * Player 1 dan tidak terkurung oleh block.
+     */
+    static Optional<Position> findSecondSpawn(GameMap map, Position from) {
+        Queue<Position> queue = new ArrayDeque<>();
+        Set<Position> visited = new HashSet<>();
+        queue.add(from);
+        visited.add(from);
+        while (!queue.isEmpty()) {
+            Position current = queue.remove();
+            if (!current.equals(from) && map.getInitialSymbol(current) == GameMap.FLOOR) {
+                return Optional.of(current);
+            }
+            for (Direction dir : Direction.values()) {
+                Position next = current.move(dir);
+                if (map.isPassableInitial(next) && visited.add(next)) {
+                    queue.add(next);
+                }
+            }
+        }
+        return Optional.empty();
     }
 
     /**

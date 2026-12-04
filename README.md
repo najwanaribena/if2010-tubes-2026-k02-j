@@ -37,14 +37,15 @@ make run
 
 ## Controls
 
-| Key | Action |
-|---|---|
-| W A S D | Move, kick bomb (walk into it) |
-| Space / B | Place bomb |
-| E | Switch bomb type |
-| Q | Detonate Remote Bomb |
-| P / Esc | Pause |
-| M | Mute / unmute |
+| Action | Player 1 | Player 2 |
+|---|---|---|
+| Move | W A S D | Arrow keys |
+| Kick bomb | Walk into it | Walk into it |
+| Place bomb | Space / B | Enter |
+| Switch bomb type | E | Right Shift |
+| Detonate Remote Bomb | Q | Right Ctrl / Period |
+| Pause | P / Esc | P / Esc |
+| Mute / unmute | M | M |
 
 ## Pembagian Tugas
 
@@ -73,7 +74,7 @@ make run
 | B01 | GUI | Done |
 | B02 | Bomb Kick | Done |
 | B03 | Map Maker | Done |
-| B04 | Local Multiplayer | Not started |
+| B04 | Local Multiplayer | Done |
 | B05 | Design Pattern | Done |
 | BX1 | Extra Power-Up | Not started |
 | BX2 | Difficulty Level | Not started |

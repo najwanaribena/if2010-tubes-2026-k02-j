@@ -1,10 +1,10 @@
 package nangorblast.view.audio;
 
 import nangorblast.model.bomb.BombType;
-import nangorblast.model.enemy.Enemy;
 import nangorblast.model.event.GameEvent;
 import nangorblast.model.event.GameEventBus;
 import nangorblast.model.game.GameContext;
+import nangorblast.model.game.GameRules;
 import nangorblast.model.powerup.PowerUpType;
 
 /**
@@ -49,8 +49,11 @@ public final class GameSounds {
         });
         bus.subscribe(GameEvent.EnemyDefeated.class, e -> {
             audio.play(e.enemy().isBoss() ? Sound.BOSS_DEFEAT : Sound.ENEMY_DEFEAT);
-            // pintu keluar terbuka saat enemy terakhir dikalahkan (sama dengan BoardSnapshot.exitOpen)
-            if (context.getEnemies().stream().noneMatch(Enemy::isActive)) {
+            // pintu keluar terbuka saat enemy terakhir yang disyaratkan dikalahkan
+            // (GameRules.isExitOpen). Pada mode 2 pemain syaratnya hanya Boss (B04), jadi
+            // Normal Enemy yang dikalahkan setelah Boss tidak memutar suara ini lagi.
+            boolean coop = context.getPlayers().size() > 1;
+            if ((!coop || e.enemy().isBoss()) && GameRules.isExitOpen(context)) {
                 audio.play(Sound.EXIT_OPEN);
             }
         });

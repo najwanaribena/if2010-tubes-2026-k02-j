@@ -26,6 +26,7 @@ import nangorblast.view.GameView;
 import nangorblast.view.InputSource;
 import nangorblast.view.MapChoice;
 import nangorblast.view.MapMakerActions;
+import nangorblast.view.PlayerMode;
 import nangorblast.view.UserInterface;
 
 /**
@@ -140,14 +141,27 @@ public class GameController {
     }
 
     /**
-     * F09.1.2, BX3 &amp; B03 - Start Game: pilih karakter, pilih sumber map (default, custom, random),
-     * inisialisasi (F00), lalu mainkan.
+     * F09.1.2, B04, BX3 &amp; B03 - Start Game: pilih mode (1 atau 2 pemain), pilih karakter,
+     * pilih sumber map (default, custom, random), inisialisasi (F00), lalu mainkan.
+     * Escape di layar mana pun kembali ke menu utama.
      */
     private void startGame() {
-        // BX3 - pilih karakter dulu; Escape di layar pilih karakter kembali ke menu utama
-        PlayerCharacter character = view.showCharacterSelect();
+        // B04 - pilih mode dulu karena jumlah pemain menentukan isi permainan
+        PlayerMode mode = view.showModeSelect();
+        if (mode == null) {
+            return;
+        }
+        // BX3 - pilih karakter Player 1, lalu Player 2 jika mode co-op (B04)
+        PlayerCharacter character = view.showCharacterSelect(mode, 1);
         if (character == null) {
             return;
+        }
+        PlayerCharacter secondCharacter = null;
+        if (mode == PlayerMode.TWO_PLAYER) {
+            secondCharacter = view.showCharacterSelect(mode, 2);
+            if (secondCharacter == null) {
+                return;
+            }
         }
         // B03 - pilih sumber map (default, custom, atau random)
         GameMap defaultPreview = loadDefaultPreviewSafe();
@@ -156,6 +170,8 @@ public class GameController {
             return;
         }
         initializer.setCharacter(character);
+        initializer.setPlayerCount(mode.playerCount());
+        initializer.setSecondCharacter(secondCharacter);
         try {
             GameMap map = resolveMap(choice);
             initializer.initialize(context, map);
