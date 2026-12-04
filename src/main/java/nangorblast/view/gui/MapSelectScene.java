@@ -360,7 +360,8 @@ final class MapSelectScene implements RetroCanvas.Scene {
             case GameMap.BOSS -> Palette.RED;
             case GameMap.EXIT -> Palette.CYAN;
             case GameMap.BOMB_UP, GameMap.FIRE_UP, GameMap.SPEED_UP,
-                    GameMap.REMOTE_DETONATOR, GameMap.HEART -> Palette.YELLOW;
+                    GameMap.REMOTE_DETONATOR, GameMap.HEART, GameMap.SHIELD, GameMap.PIERCE_BOMB,
+                    GameMap.DOUBLE_BOMB, GameMap.DIAGONAL_BLAST -> Palette.YELLOW;
             default -> Palette.DARK_GREEN;
         };
     }

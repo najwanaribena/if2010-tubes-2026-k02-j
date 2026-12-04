@@ -135,6 +135,10 @@ public class EntityFactory {
             case 's' -> powerUps.add(PowerUp.create(PowerUpType.SPEED_UP, pos));
             case 'r' -> powerUps.add(PowerUp.create(PowerUpType.REMOTE_DETONATOR, pos));
             case 'h' -> powerUps.add(PowerUp.create(PowerUpType.HEART, pos));
+            case GameMap.SHIELD -> powerUps.add(PowerUp.create(PowerUpType.SHIELD, pos));
+            case GameMap.PIERCE_BOMB -> powerUps.add(PowerUp.create(PowerUpType.PIERCE_BOMB, pos));
+            case GameMap.DOUBLE_BOMB -> powerUps.add(PowerUp.create(PowerUpType.DOUBLE_BOMB, pos));
+            case GameMap.DIAGONAL_BLAST -> powerUps.add(PowerUp.create(PowerUpType.DIAGONAL_BLAST, pos));
             case '.', GameMap.EXIT -> {
                 // tile kosong, tidak ada entitas
             }
