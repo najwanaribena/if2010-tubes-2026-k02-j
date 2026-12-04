@@ -2,9 +2,9 @@ package nangorblast.view.gui;
 
 import java.awt.event.KeyEvent;
 import java.util.List;
+import java.util.Random;
 import java.util.function.Consumer;
 
-import nangorblast.model.entity.Direction;
 import nangorblast.view.MenuOption;
 import nangorblast.view.audio.Sound;
 import nangorblast.view.audio.SoundPlayer;
@@ -15,10 +15,23 @@ import nangorblast.view.audio.SoundPlayer;
  *
  * <p>BX5 - Menu utama juga diam-diam "mendengarkan" Konami Code ({@link SecretCode}).
  * Jika kode dimasukkan, karakter rahasia terbuka dan pesan kuning muncul di bawah menu.
+ *
+ * <p>Latar belakangnya animasi ASCII ({@link MenuBackdrop}) yang dipilih acak setiap kali menu
+ * utama muncul: Perjalanan, Api Unggun, atau Langit Draco.
  */
 final class TitleScene implements RetroCanvas.Scene {
 
     private static final int MAX_MESSAGE_CHARS = 40;
+
+    private static final String TITLE = "NANGOR BLAST";
+    private static final int TITLE_Y = 12;
+    private static final int MENU_Y = 68;
+    private static final int MESSAGE_Y = MENU_Y + 6 * Menu.LINE_HEIGHT + 4;
+
+    private static final List<MenuBackdrop> BACKDROPS =
+            List.of(new JourneyBackdrop(), new CampfireBackdrop(), new DracoSkyBackdrop());
+    private final Random random = new Random();
+    private MenuBackdrop backdrop = BACKDROPS.get(0);
 
     private Consumer<MenuOption> onChoose = option -> { };
     private Runnable onSecretFound = () -> { };
@@ -45,6 +58,7 @@ final class TitleScene implements RetroCanvas.Scene {
         this.onSecretFound = onSecretFound;
         showError(error);
         menu.reset();
+        backdrop = BACKDROPS.get(random.nextInt(BACKDROPS.size()));
         konami.reset();
         return new KeyHandler() {
             @Override
@@ -73,23 +87,29 @@ final class TitleScene implements RetroCanvas.Scene {
     }
 
     @Override
+    public boolean animated() {
+        return true;
+    }
+
+    @Override
     public void draw(Pixels p, long time) {
         p.fill(0, 0, p.width(), p.height(), Palette.BLACK);
+        int titleW = BitmapFont.width(TITLE, 3);
+        int[] titleArea = {(p.width() - titleW) / 2 - 6, TITLE_Y - 6, titleW + 12, 34};
+        // area menu selebar opsi terpanjang ditambah ruang kursor di kiri (dibuat simetris)
+        int menuW = menu.width() + 28;
+        int[] menuArea = {(p.width() - menuW) / 2, MENU_Y - 6, menuW, 6 * Menu.LINE_HEIGHT + 4};
+        backdrop.draw(p, time, titleArea, menuArea);
 
-        p.textCentered("NANGOR BLAST", 25, Palette.DARK_BROWN, 3);
-        p.textCentered("NANGOR BLAST", 24, Palette.YELLOW, 3);
-
-        int x = (p.width() - 100) / 2;
-        Sprites.player(p, x, 56, Palette.BLUE, Direction.DOWN, false, time);
-        Sprites.bomb(p, x + 28, 56, Palette.DARK_GRAY, false, time);
-        Sprites.enemy(p, x + 56, 56);
-        Sprites.draco(p, x + 84, 56);
-
-        menu.draw(p, 88);
+        p.textCentered(TITLE, TITLE_Y + 1, Palette.DARK_BROWN, 3);
+        p.textCentered(TITLE, TITLE_Y, Palette.YELLOW, 3);
+        menu.drawCentered(p, MENU_Y);
 
         if (message != null) {
-            int y = 182;
-            for (String line : Pixels.wrap(message.toUpperCase(), MAX_MESSAGE_CHARS)) {
+            List<String> lines = Pixels.wrap(message.toUpperCase(), MAX_MESSAGE_CHARS);
+            p.fill(0, MESSAGE_Y - 3, p.width(), lines.size() * BitmapFont.LINE_HEIGHT + 4, Palette.BLACK);
+            int y = MESSAGE_Y;
+            for (String line : lines) {
                 p.textCentered(line, y, messageColor, 1);
                 y += BitmapFont.LINE_HEIGHT;
             }

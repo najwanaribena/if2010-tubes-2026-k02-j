@@ -22,6 +22,8 @@ import nangorblast.view.audio.SoundPlayer;
 final class Menu implements KeyHandler {
 
     static final int LINE_HEIGHT = 14;
+    /** Jarak kursor dari tepi teks opsi, dalam pixel. */
+    private static final int CURSOR_GAP = 10;
 
     private final List<String> options;
     private final IntConsumer onChoose;
@@ -129,16 +131,34 @@ final class Menu implements KeyHandler {
         onChoose.accept(index);
     }
 
-    /** Menggambar menu rata tengah dengan kursor '>' pada opsi terpilih. */
+    /** Lebar opsi terpanjang, dalam pixel (tanpa kursor). */
+    int width() {
+        return options.stream().mapToInt(o -> BitmapFont.width(o, 1)).max().orElse(0);
+    }
+
+    /** Menggambar menu sebagai satu blok rata kiri di tengah layar, dengan kursor '>' pada opsi terpilih. */
     void draw(Pixels p, int y) {
-        int width = options.stream().mapToInt(o -> BitmapFont.width(o, 1)).max().orElse(0);
-        int x = (p.width() - width) / 2;
+        int x = (p.width() - width()) / 2;
         for (int i = 0; i < options.size(); i++) {
             boolean active = i == selected;
             if (active) {
-                p.text(">", x - 10, y, Palette.YELLOW);
+                p.text(">", x - CURSOR_GAP, y, Palette.YELLOW);
             }
             p.text(options.get(i), x, y, active ? Palette.YELLOW : Palette.WHITE);
+            y += LINE_HEIGHT;
+        }
+    }
+
+    /** Seperti {@link #draw}, tetapi tiap opsi rata tengah sendiri-sendiri (dipakai menu utama). */
+    void drawCentered(Pixels p, int y) {
+        for (int i = 0; i < options.size(); i++) {
+            String option = options.get(i);
+            int x = (p.width() - BitmapFont.width(option, 1)) / 2;
+            boolean active = i == selected;
+            if (active) {
+                p.text(">", x - CURSOR_GAP, y, Palette.YELLOW);
+            }
+            p.text(option, x, y, active ? Palette.YELLOW : Palette.WHITE);
             y += LINE_HEIGHT;
         }
     }
