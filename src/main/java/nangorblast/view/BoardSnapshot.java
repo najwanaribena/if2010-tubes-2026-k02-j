@@ -15,6 +15,7 @@ import nangorblast.model.entity.Direction;
 import nangorblast.model.entity.Entity;
 import nangorblast.model.entity.Position;
 import nangorblast.model.game.GameContext;
+import nangorblast.model.game.GameRules;
 import nangorblast.model.map.GameMap;
 import nangorblast.model.player.Player;
 import nangorblast.model.player.PlayerCharacter;
@@ -104,7 +105,7 @@ public final class BoardSnapshot {
                 s.set(s.actors, enemy.getPosition(), enemy.isBoss() ? Actor.BOSS : Actor.ENEMY);
             }
         }
-        s.exitOpen = context.getEnemies().stream().noneMatch(Enemy::isActive);
+        s.exitOpen = GameRules.isExitOpen(context);
 
         for (Player player : context.getPlayers()) {
             boolean alive = player.isActive() && player.isAlive();

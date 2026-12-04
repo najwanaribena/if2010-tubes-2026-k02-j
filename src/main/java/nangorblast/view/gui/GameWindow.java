@@ -35,6 +35,7 @@ import nangorblast.view.MapChoice;
 import nangorblast.view.MapMakerActions;
 import nangorblast.view.MenuOption;
 import nangorblast.view.PauseOption;
+import nangorblast.view.PlayerMode;
 import nangorblast.view.audio.SoundPlayer;
 
 /**
@@ -54,6 +55,7 @@ final class GameWindow {
     private final RetroCanvas canvas = new RetroCanvas();
     private final SoundPlayer audio;
     private final TitleScene titleScene;
+    private final ModeSelectScene modeScene;
     private final CharacterSelectScene characterScene;
     private final HelpScene helpScene;
     private final GameScene gameScene;
@@ -75,6 +77,7 @@ final class GameWindow {
     GameWindow(SoundPlayer audio) {
         this.audio = audio;
         this.titleScene = new TitleScene(audio);
+        this.modeScene = new ModeSelectScene(audio);
         this.characterScene = new CharacterSelectScene(audio);
         this.helpScene = new HelpScene(audio);
         this.gameScene = new GameScene(audio);
@@ -116,9 +119,16 @@ final class GameWindow {
         canvas.setScene(titleScene);
     }
 
+    /** B04 - Layar pilih mode; {@code onChoose} menerima null jika pemain menekan ESC. */
+    void showModeSelect(Consumer<PlayerMode> onChoose) {
+        setKeyHandler(modeScene.prepare(once(onChoose)));
+        canvas.setScene(modeScene);
+    }
+
     /** BX3 - Layar pilih karakter; {@code onChoose} menerima null jika pemain menekan ESC. */
-    void showCharacterSelect(Consumer<PlayerCharacter> onChoose) {
-        setKeyHandler(characterScene.prepare(secretUnlocked, once(onChoose)));
+    void showCharacterSelect(PlayerMode mode, int playerId, Consumer<PlayerCharacter> onChoose) {
+        setKeyHandler(characterScene.prepare(secretUnlocked, playerId, mode == PlayerMode.TWO_PLAYER,
+                once(onChoose)));
         canvas.setScene(characterScene);
     }
 

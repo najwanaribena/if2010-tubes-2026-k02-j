@@ -25,6 +25,7 @@ import nangorblast.view.MapChoice;
 import nangorblast.view.MapMakerActions;
 import nangorblast.view.MenuOption;
 import nangorblast.view.PauseOption;
+import nangorblast.view.PlayerMode;
 import nangorblast.view.audio.GameSounds;
 import nangorblast.view.audio.Music;
 import nangorblast.view.audio.Sound;
@@ -74,10 +75,16 @@ public final class SwingView implements GameView {
         return await(done -> window.showMainMenu(error, done));
     }
 
+    /** B04 - Menunggu pemain memilih 1 atau 2 pemain (null = kembali ke menu utama). */
+    @Override
+    public PlayerMode showModeSelect() {
+        return await(window::showModeSelect);
+    }
+
     /** BX3 - Menunggu pemain memilih karakter (null = kembali ke menu utama). */
     @Override
-    public PlayerCharacter showCharacterSelect() {
-        return await(window::showCharacterSelect);
+    public PlayerCharacter showCharacterSelect(PlayerMode mode, int playerId) {
+        return await(done -> window.showCharacterSelect(mode, playerId, done));
     }
 
     @Override

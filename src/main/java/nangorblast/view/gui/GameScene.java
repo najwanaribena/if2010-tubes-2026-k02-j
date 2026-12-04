@@ -93,28 +93,53 @@ final class GameScene implements RetroCanvas.Scene {
         p.text(time, LEFT, 18, t <= 30 ? Palette.RED : Palette.WHITE);
         p.textCentered(String.format("SCORE %06d", s.score()), 18, Palette.WHITE, 1);
 
-        List<PlayerStatus> players = s.players();
-        StringBuilder lives = new StringBuilder("LIVES");
-        StringBuilder bombs = new StringBuilder("BOMB");
-        for (PlayerStatus player : players) {
-            String prefix = players.size() > 1 ? " P" + player.id() + " " : " ";
-            lives.append(prefix).append(player.lives());
-            bombs.append(prefix).append(player.selectedBomb());
-        }
-        p.textRight(lives.toString(), RIGHT, 18, Palette.WHITE);
-        p.text(bombs.toString(), LEFT, 32, Palette.YELLOW);
-        // F02.3 poin 3 & 10 - selain teks, tampilkan juga gambar bomb yang sedang dipilih
-        // supaya pemain langsung tahu bentuk bomb yang akan muncul di map.
-        if (players.size() == 1) {
-            Sprites.typedBomb(p, itemOf(players.get(0).selectedBomb()),
-                    LEFT + BitmapFont.width(bombs.toString(), 1) + 3, 28, 0);
-        }
-        p.textCentered("ENEMY " + s.normalEnemiesLeft(), 32, Palette.WHITE, 1);
-
         String boss = s.bosses().stream()
                 .map(b -> b.name().toUpperCase() + " " + (b.active() ? b.health() : "-"))
                 .findFirst().orElse("");
+        p.textCentered("ENEMY " + s.normalEnemiesLeft(), 32, Palette.WHITE, 1);
+
+        List<PlayerStatus> players = s.players();
+        if (players.size() > 1) {
+            // B04: baris atas TIME | SCORE | BOSS, baris bawah P1 | ENEMY | P2
+            p.textRight(boss, RIGHT, 18, Palette.WHITE);
+            for (PlayerStatus player : players) {
+                drawCoopPlayer(p, player);
+            }
+            return;
+        }
+
+        PlayerStatus player = players.get(0);
+        p.textRight("LIVES " + player.lives(), RIGHT, 18, Palette.WHITE);
+        String bombs = "BOMB " + player.selectedBomb();
+        p.text(bombs, LEFT, 32, Palette.YELLOW);
+        // F02.3 poin 3 & 10 - selain teks, tampilkan juga gambar bomb yang sedang dipilih
+        // supaya pemain langsung tahu bentuk bomb yang akan muncul di map.
+        Sprites.typedBomb(p, itemOf(player.selectedBomb()),
+                LEFT + BitmapFont.width(bombs, 1) + 3, 28, 0);
         p.textRight(boss, RIGHT, 32, Palette.WHITE);
+    }
+
+    /**
+     * B04 - Status satu pemain di mode co-op: P1 rata kiri, P2 rata kanan. Isinya label pemain
+     * (biru/merah, sama dengan How to Play), sisa nyawa, dan gambar bomb yang sedang dipilih
+     * (huruf N/P/R di gambar menandai jenisnya). Pemain yang sudah kehabisan nyawa ditampilkan abu-abu.
+     */
+    private static void drawCoopPlayer(Pixels p, PlayerStatus player) {
+        boolean out = player.lives() <= 0;
+        String label = "P" + player.id();
+        String lives = " LIVES " + player.lives();
+        int labelColor = out ? Palette.GRAY : (player.id() == 1 ? Palette.LIGHT_BLUE : Palette.RED);
+        int textColor = out ? Palette.GRAY : Palette.WHITE;
+        int width = BitmapFont.width(label + lives, 1);
+        boolean left = player.id() == 1;
+        int x = left ? LEFT : RIGHT - width;
+        p.text(label, x, 32, labelColor);
+        // +1 karena width() tidak menghitung jarak setelah huruf terakhir
+        p.text(lives, x + BitmapFont.width(label, 1) + 1, 32, textColor);
+        if (!out) {
+            int iconX = left ? x + width + 3 : x - Sprites.TILE - 3;
+            Sprites.typedBomb(p, itemOf(player.selectedBomb()), iconX, 28, 0);
+        }
     }
 
     private void drawBoard(Pixels p, BoardSnapshot s, long time) {
