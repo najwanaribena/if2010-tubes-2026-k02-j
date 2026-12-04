@@ -10,6 +10,10 @@ import nangorblast.model.bomb.Bomb;
 import nangorblast.model.bomb.BombType;
 import nangorblast.model.bomb.Explosion;
 import nangorblast.model.enemy.BossEnemy;
+import nangorblast.model.enemy.attack.AttackPattern;
+import nangorblast.model.enemy.attack.draco.Bite;
+import nangorblast.model.enemy.attack.draco.Swoop;
+import nangorblast.model.enemy.attack.draco.WingGust;
 import nangorblast.model.enemy.Enemy;
 import nangorblast.model.entity.Direction;
 import nangorblast.model.entity.Entity;
@@ -40,14 +44,19 @@ public final class BoardSnapshot {
         SHIELD, PIERCE_BOMB, DOUBLE_BOMB, DIAGONAL_BLAST
     }
 
-    public enum Effect { NONE, EXPLOSION, WARNING }
+    public enum Effect {
+        NONE, EXPLOSION, WARNING,
+        /** F05.3.2 - Area serangan Draco yang sedang aktif, satu efek per jenis serangan. */
+        BOSS_FIRE, BOSS_BITE, BOSS_WIND, BOSS_SWOOP
+    }
 
     public enum Actor { NONE, PLAYER_1, PLAYER_2, ENEMY, BOSS }
 
     public record PlayerStatus(int id, Position position, Direction facing, int lives, BombType selectedBomb,
                                boolean remoteUnlocked, int activeBombs, int bombCapacity, int blastRange,
                                double speed, boolean invulnerable, boolean alive, PlayerCharacter character,
-                               boolean shielded) {
+                               boolean shielded, int speedLevel, int pierceLevel, boolean doubleBomb,
+                               boolean diagonalBlast) {
     }
 
     public record BossStatus(String name, Position position, int health, int maxHealth, boolean active) {
@@ -102,6 +111,8 @@ public final class BoardSnapshot {
                         boss.getHealth(), boss.getMaxHealth(), boss.isActive()));
                 if (boss.isActive()) {
                     boss.getWarningTiles().forEach(tile -> s.set(s.effects, tile, Effect.WARNING));
+                    Effect attack = attackEffectOf(boss.getCurrentAttack());
+                    boss.getActiveAttackTiles().forEach(tile -> s.set(s.effects, tile, attack));
                 }
             } else if (enemy.isActive()) {
                 s.normalEnemiesLeft++;
@@ -118,7 +129,8 @@ public final class BoardSnapshot {
                     player.getLives(), player.getSelectedBombType(), player.isRemoteUnlocked(),
                     player.getActiveBombs(), player.getBombCapacity(), player.getBlastRange(),
                     player.getSpeed(), player.isInvulnerable(), alive, player.getCharacter(),
-                    player.hasShield()));
+                    player.hasShield(), speedLevelOf(player), player.getPierceLevel(),
+                    player.hasDoubleBomb(), player.hasDiagonalBlast()));
             if (alive) {
                 s.set(s.actors, player.getPosition(), player.getId() == 2 ? Actor.PLAYER_2 : Actor.PLAYER_1);
             }
@@ -135,6 +147,20 @@ public final class BoardSnapshot {
 
     public Item itemAt(int x, int y) {
         return items[y][x];
+    }
+
+    /** Efek visual untuk serangan Draco yang sedang aktif; pola lain memakai efek api. */
+    private static Effect attackEffectOf(AttackPattern attack) {
+        if (attack instanceof Bite) {
+            return Effect.BOSS_BITE;
+        }
+        if (attack instanceof WingGust) {
+            return Effect.BOSS_WIND;
+        }
+        if (attack instanceof Swoop) {
+            return Effect.BOSS_SWOOP;
+        }
+        return Effect.BOSS_FIRE;
     }
 
     public Effect effectAt(int x, int y) {
@@ -175,6 +201,12 @@ public final class BoardSnapshot {
         if (pos != null && pos.x() >= 0 && pos.x() < GameMap.WIDTH && pos.y() >= 0 && pos.y() < GameMap.HEIGHT) {
             layer[pos.y()][pos.x()] = value;
         }
+    }
+
+    /** Jumlah Speed Up yang sudah diambil (0-2); tiap Speed Up menambah 50% kecepatan awal (F06.2). */
+    private static int speedLevelOf(Player player) {
+        double base = player.getCharacter().getBaseSpeed();
+        return (int) Math.round((player.getSpeed() / base - 1.0) / 0.5);
     }
 
     private static Terrain terrainOf(Block block) {

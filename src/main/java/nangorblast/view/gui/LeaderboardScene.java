@@ -20,6 +20,9 @@ final class LeaderboardScene implements RetroCanvas.Scene {
     private static final int TABLE_Y = 55;
     private static final int ROW_HEIGHT = 14;
     private static final int UNRANKED_Y = 200;
+    private static final int COL_NAME = 42;
+    private static final int COL_LEVEL = 120;
+    private static final int COL_RESULT = 164;
 
     private final SoundPlayer audio;
     private final Menu confirm;
@@ -106,19 +109,17 @@ final class LeaderboardScene implements RetroCanvas.Scene {
             } else {
                 p.textCentered("SKOR ANDA BELUM MASUK TOP " + LeaderboardStore.MAX_ENTRIES, 26, Palette.LIGHT_GRAY, 1);
             }
-        } else {
-            p.textCentered("TOP " + LeaderboardStore.MAX_ENTRIES + " SKOR MODE 1 PLAYER", 26, Palette.GRAY, 1);
         }
 
         p.text("#", 18, 39, Palette.GRAY);
-        p.text("NAMA", 42, 39, Palette.GRAY);
-        p.text("HASIL", 136, 39, Palette.GRAY);
+        p.text("NAMA", COL_NAME, 39, Palette.GRAY);
+        p.text("LEVEL", COL_LEVEL, 39, Palette.GRAY);
+        p.text("HASIL", COL_RESULT, 39, Palette.GRAY);
         p.textRight("SKOR", 242, 39, Palette.GRAY);
         p.fill(12, 49, 232, 1, Palette.DARK_GRAY);
 
         if (entries.isEmpty()) {
-            p.textCentered("BELUM ADA SKOR TERSIMPAN", 108, Palette.WHITE, 1);
-            p.textCentered("MAIN MODE 1 PLAYER UNTUK MENCATAT SKOR", 124, Palette.GRAY, 1);
+            p.textCentered("BELUM ADA SKOR", 112, Palette.GRAY, 1);
         } else {
             int max = Math.min(LeaderboardStore.MAX_ENTRIES, entries.size());
             for (int i = 0; i < max; i++) {
@@ -151,8 +152,9 @@ final class LeaderboardScene implements RetroCanvas.Scene {
             p.frame(8, y - 3, 240, 13, Palette.YELLOW);
             p.text(">", 11, y, Palette.YELLOW);
             p.text(rankText, 18, y, Palette.YELLOW);
-            p.text(entry.playerName(), 42, y, Palette.YELLOW);
-            p.text(entry.win() ? "WIN" : "LOSE", 136, y, Palette.YELLOW);
+            p.text(entry.playerName(), COL_NAME, y, Palette.YELLOW);
+            p.text(entry.difficulty().getLabel(), COL_LEVEL, y, Palette.YELLOW);
+            p.text(entry.win() ? "WIN" : "LOSE", COL_RESULT, y, Palette.YELLOW);
             p.textRight(String.format("%06d", entry.score()), 242, y, Palette.YELLOW);
             return;
         }
@@ -169,8 +171,9 @@ final class LeaderboardScene implements RetroCanvas.Scene {
             };
         }
         p.text(rankText, 18, y, rankColor);
-        p.text(entry.playerName(), 42, y, rankColor);
-        p.text(entry.win() ? "WIN" : "LOSE", 136, y, entry.win() ? Palette.LIGHT_GREEN : Palette.RED);
+        p.text(entry.playerName(), COL_NAME, y, rankColor);
+        p.text(entry.difficulty().getLabel(), COL_LEVEL, y, rankColor);
+        p.text(entry.win() ? "WIN" : "LOSE", COL_RESULT, y, entry.win() ? Palette.LIGHT_GREEN : Palette.RED);
         p.textRight(String.format("%06d", entry.score()), 242, y, rankColor);
     }
 

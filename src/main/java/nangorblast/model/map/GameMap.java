@@ -46,6 +46,12 @@ public class GameMap {
     public static final char REMOTE_DETONATOR = 'r';
     public static final char HEART = 'h';
 
+    // BX1 - Power-Up tambahan, hanya bisa ditaruh lewat Map Maker (map default tidak berubah)
+    public static final char SHIELD = 'o';
+    public static final char PIERCE_BOMB = 'p';
+    public static final char DOUBLE_BOMB = '2';
+    public static final char DIAGONAL_BLAST = 'v';
+
     private final char[][] layout;
     private final Position playerSpawn;
     private final List<Position> enemySpawns;
@@ -191,7 +197,8 @@ public class GameMap {
     public static boolean isWalkableSymbol(char symbol) {
         return switch (symbol) {
             case FLOOR, PLAYER, NORMAL_ENEMY, BOSS, EXIT,
-                    BOMB_UP, FIRE_UP, SPEED_UP, REMOTE_DETONATOR, HEART -> true;
+                    BOMB_UP, FIRE_UP, SPEED_UP, REMOTE_DETONATOR, HEART,
+                    SHIELD, PIERCE_BOMB, DOUBLE_BOMB, DIAGONAL_BLAST -> true;
             default -> false;
         };
     }

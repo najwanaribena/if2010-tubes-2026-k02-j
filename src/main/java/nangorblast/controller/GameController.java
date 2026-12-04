@@ -54,6 +54,8 @@ public class GameController {
     private final RandomMapGenerator randomMapGenerator;
     private final LeaderboardStore leaderboard;
     private String currentPlayerName = "";
+    /** BX4 - Hanya permainan di map default yang masuk leaderboard, supaya skornya sebanding. */
+    private boolean playingDefaultMap;
 
     public GameController(GameConfig config, UserInterface ui) {
         this(config, ui, AchievementStore.load(AchievementStore.DEFAULT_PATH));
@@ -161,45 +163,72 @@ public class GameController {
         }
     }
 
+    /** Layar persiapan Start Game, berurutan. Esc di satu layar kembali ke layar sebelumnya. */
+    private enum SetupStep { MODE, DIFFICULTY, PLAYER_ONE, PLAYER_TWO, MAP, READY }
+
     /**
      * F09.1.2, B04, BX2, BX3 &amp; B03 - Start Game: pilih mode (1 atau 2 pemain), pilih tingkat
-     * kesulitan, pilih karakter,
-     * pilih sumber map (default, custom, random), inisialisasi (F00), lalu mainkan.
-     * Escape di layar mana pun kembali ke menu utama.
+     * kesulitan, pilih karakter, pilih sumber map (default, custom, random), inisialisasi (F00),
+     * lalu mainkan. Escape kembali ke layar sebelumnya; Escape di Pilih Mode kembali ke menu utama.
      */
     private void startGame() {
-        // B04 - pilih mode dulu karena jumlah pemain menentukan isi permainan
-        PlayerMode mode = view.showModeSelect();
-        if (mode == null) {
-            return;
-        }
-        // BX2 - pilih tingkat kesulitan (EASY, NORMAL, HARD)
-        Difficulty difficulty = view.showDifficultySelect();
-        if (difficulty == null) {
-            return;
-        }
-        // BX3 - pilih karakter Player 1, lalu Player 2 jika mode co-op (B04)
-        PlayerCharacter character = view.showCharacterSelect(mode, 1);
-        if (character == null) {
-            return;
-        }
+        PlayerMode mode = null;
+        Difficulty difficulty = null;
+        PlayerCharacter character = null;
         PlayerCharacter secondCharacter = null;
-        if (mode == PlayerMode.TWO_PLAYER) {
-            secondCharacter = view.showCharacterSelect(mode, 2);
-            if (secondCharacter == null) {
-                return;
+        MapChoice choice = null;
+        SetupStep step = SetupStep.MODE;
+        while (step != SetupStep.READY) {
+            switch (step) {
+                case MODE -> {
+                    // B04 - mode dulu karena jumlah pemain menentukan isi permainan
+                    mode = view.showModeSelect();
+                    if (mode == null) {
+                        return;
+                    }
+                    step = SetupStep.DIFFICULTY;
+                }
+                case DIFFICULTY -> {
+                    // BX2 - EASY, NORMAL, atau HARD
+                    difficulty = view.showDifficultySelect();
+                    step = difficulty == null ? SetupStep.MODE : SetupStep.PLAYER_ONE;
+                }
+                case PLAYER_ONE -> {
+                    // BX3 - karakter Player 1, lalu Player 2 jika mode co-op (B04)
+                    character = view.showCharacterSelect(mode, 1);
+                    if (character == null) {
+                        step = SetupStep.DIFFICULTY;
+                    } else {
+                        step = mode == PlayerMode.TWO_PLAYER ? SetupStep.PLAYER_TWO : SetupStep.MAP;
+                    }
+                }
+                case PLAYER_TWO -> {
+                    secondCharacter = view.showCharacterSelect(mode, 2);
+                    step = secondCharacter == null ? SetupStep.PLAYER_ONE : SetupStep.MAP;
+                }
+                case MAP -> {
+                    // B03 - sumber map (default, custom, atau random)
+                    choice = view.showMapSelect(loadDefaultPreviewSafe(), customMapStore.listNames(),
+                            this::loadCustomPreviewSafe);
+                    if (choice instanceof MapChoice.Back) {
+                        step = mode == PlayerMode.TWO_PLAYER ? SetupStep.PLAYER_TWO : SetupStep.PLAYER_ONE;
+                    } else {
+                        step = SetupStep.READY;
+                    }
+                }
+                case READY -> {
+                    // tidak terjadi: loop berhenti saat READY
+                }
             }
         }
-        // B03 - pilih sumber map (default, custom, atau random)
-        GameMap defaultPreview = loadDefaultPreviewSafe();
-        MapChoice choice = view.showMapSelect(defaultPreview, customMapStore.listNames(), this::loadCustomPreviewSafe);
-        if (choice instanceof MapChoice.Back) {
-            return;
+        if (mode != PlayerMode.TWO_PLAYER) {
+            secondCharacter = null;
         }
         initializer.setCharacter(character);
         initializer.setPlayerCount(mode.playerCount());
         initializer.setDifficulty(difficulty);
         initializer.setSecondCharacter(secondCharacter);
+        playingDefaultMap = choice instanceof MapChoice.Default;
         try {
             GameMap map = resolveMap(choice);
             initializer.initialize(context, map);
@@ -260,6 +289,7 @@ public class GameController {
     /**
      * F09.4 &amp; BX4 - Permainan berakhir: beri bonus jika menang, tampilkan skor akhir, lalu
      * di mode 1 player minta nama untuk disimpan ke leaderboard dan tampilkan hasilnya.
+     * Co-op, map custom/random, dan skor 0 tidak dicatat.
      */
     private void finishGame(GameState result) {
         if (result == GameState.WIN) {
@@ -274,7 +304,7 @@ public class GameController {
         view.showGameOver(result, finalScore);
 
         int activePlayerCount = context.read(() -> context.getPlayers().size());
-        if (config.playerCount() != 1 || activePlayerCount != 1) {
+        if (config.playerCount() != 1 || activePlayerCount != 1 || !playingDefaultMap || finalScore <= 0) {
             return;
         }
         String enteredName = view.showPlayerNameInput(currentPlayerName);
@@ -284,8 +314,9 @@ public class GameController {
         String normalizedName = LeaderboardStore.normalizeName(enteredName);
         currentPlayerName = normalizedName;
         boolean win = result == GameState.WIN;
-        int rank = leaderboard.record(normalizedName, finalScore, win);
-        LeaderboardEntry currentRun = new LeaderboardEntry(normalizedName, Math.max(0, finalScore), win);
+        Difficulty difficulty = context.read(context::getDifficulty);
+        int rank = leaderboard.record(normalizedName, finalScore, win, difficulty);
+        LeaderboardEntry currentRun = new LeaderboardEntry(normalizedName, finalScore, win, difficulty);
         view.showPostMatchLeaderboard(leaderboard.topEntries(), currentRun, rank);
     }
 

@@ -37,6 +37,8 @@ final class MapMakerScene implements RetroCanvas.Scene {
     private static final int PALETTE_X = 11;
     private static final int PALETTE_Y = 12;
     private static final int PALETTE_SLOT = 18;
+    /** Jumlah slot yang muat dalam satu baris; sisanya digeser mengikuti tool yang dipilih. */
+    private static final int PALETTE_VISIBLE = 13;
     private static final int BOARD_X = 16;
     private static final int BOARD_Y = 40;
     private static final int MAX_STATUS_CHARS = 36;
@@ -58,7 +60,11 @@ final class MapMakerScene implements RetroCanvas.Scene {
             new Brush(GameMap.FIRE_UP, "FIRE UP"),
             new Brush(GameMap.SPEED_UP, "SPEED UP"),
             new Brush(GameMap.REMOTE_DETONATOR, "REMOTE DETONATOR"),
-            new Brush(GameMap.HEART, "HEART")
+            new Brush(GameMap.HEART, "HEART"),
+            new Brush(GameMap.SHIELD, "SHIELD"),
+            new Brush(GameMap.PIERCE_BOMB, "PIERCE BOMB"),
+            new Brush(GameMap.DOUBLE_BOMB, "DOUBLE BOMB"),
+            new Brush(GameMap.DIAGONAL_BLAST, "DIAGONAL BLAST")
     );
 
     private enum Mode { EDIT, SAVE_DIALOG, LOAD_DIALOG }
@@ -473,8 +479,16 @@ final class MapMakerScene implements RetroCanvas.Scene {
     }
 
     private void drawPaletteBar(Pixels p, long time) {
-        for (int i = 0; i < BRUSHES.size(); i++) {
-            int sx = PALETTE_X + i * PALETTE_SLOT;
+        int visible = Math.min(PALETTE_VISIBLE, BRUSHES.size());
+        int first = Math.max(0, Math.min(brushIndex - visible / 2, BRUSHES.size() - visible));
+        if (first > 0) {
+            p.text("<", PALETTE_X - 8, PALETTE_Y + 6, Palette.YELLOW);
+        }
+        if (first + visible < BRUSHES.size()) {
+            p.text(">", PALETTE_X + visible * PALETTE_SLOT + 3, PALETTE_Y + 6, Palette.YELLOW);
+        }
+        for (int i = first; i < first + visible; i++) {
+            int sx = PALETTE_X + (i - first) * PALETTE_SLOT;
             boolean active = i == brushIndex;
             p.fill(sx, PALETTE_Y, PALETTE_SLOT, PALETTE_SLOT, active ? Palette.DARK_BROWN : Palette.BLACK);
             drawSymbolSprite(p, BRUSHES.get(i).symbol(), 0, 0, sx + 1, PALETTE_Y + 1, time);
@@ -659,6 +673,22 @@ final class MapMakerScene implements RetroCanvas.Scene {
             case GameMap.HEART -> {
                 Sprites.terrain(p, Terrain.FLOOR, gx, gy, px, py, false, time);
                 Sprites.item(p, Item.HEART, px, py, time);
+            }
+            case GameMap.SHIELD -> {
+                Sprites.terrain(p, Terrain.FLOOR, gx, gy, px, py, false, time);
+                Sprites.item(p, Item.SHIELD, px, py, time);
+            }
+            case GameMap.PIERCE_BOMB -> {
+                Sprites.terrain(p, Terrain.FLOOR, gx, gy, px, py, false, time);
+                Sprites.item(p, Item.PIERCE_BOMB, px, py, time);
+            }
+            case GameMap.DOUBLE_BOMB -> {
+                Sprites.terrain(p, Terrain.FLOOR, gx, gy, px, py, false, time);
+                Sprites.item(p, Item.DOUBLE_BOMB, px, py, time);
+            }
+            case GameMap.DIAGONAL_BLAST -> {
+                Sprites.terrain(p, Terrain.FLOOR, gx, gy, px, py, false, time);
+                Sprites.item(p, Item.DIAGONAL_BLAST, px, py, time);
             }
             default -> Sprites.terrain(p, Terrain.FLOOR, gx, gy, px, py, false, time);
         }

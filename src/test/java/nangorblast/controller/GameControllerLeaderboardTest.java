@@ -20,6 +20,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import nangorblast.model.achievement.AchievementStore;
+import nangorblast.model.game.Difficulty;
 import nangorblast.model.game.GameContext;
 import nangorblast.model.game.GameState;
 import nangorblast.model.leaderboard.LeaderboardEntry;
@@ -195,6 +196,62 @@ class GameControllerLeaderboardTest {
     }
 
     @Test
+    void recordsDifficultyOfTheRun(@TempDir Path dir) throws ConfigException {
+        LeaderboardStore leaderboard = LeaderboardStore.inMemory();
+        ScriptedView view = singleRunView("ARYA", 400);
+        view.difficulty = Difficulty.HARD;
+
+        runOnce(view, leaderboard, dir);
+
+        assertEquals(Difficulty.HARD, leaderboard.topEntries().get(0).difficulty());
+        assertEquals(Difficulty.HARD, view.lastPostMatchEntry.get().difficulty());
+    }
+
+    @Test
+    void skipsNamePromptOnCustomOrRandomMap(@TempDir Path dir) throws ConfigException {
+        LeaderboardStore leaderboard = LeaderboardStore.inMemory();
+        ScriptedView view = singleRunView("ARYA", 900);
+        view.mapChoice = new MapChoice.Random();
+
+        runOnce(view, leaderboard, dir);
+
+        assertTrue(view.rendered);
+        assertEquals(0, view.namePromptCount.get());
+        assertTrue(leaderboard.topEntries().isEmpty());
+    }
+
+    @Test
+    void skipsNamePromptWhenScoreIsZero(@TempDir Path dir) throws ConfigException {
+        LeaderboardStore leaderboard = LeaderboardStore.inMemory();
+        ScriptedView view = singleRunView("ARYA", 0);
+
+        runOnce(view, leaderboard, dir);
+
+        assertTrue(view.rendered);
+        assertEquals(0, view.namePromptCount.get());
+        assertTrue(leaderboard.topEntries().isEmpty());
+    }
+
+    private static ScriptedView singleRunView(String name, int score) {
+        return new ScriptedView(
+                List.of(MenuOption.START_GAME, MenuOption.EXIT),
+                List.of(name),
+                List.of(),
+                new AtomicReference<>(),
+                ctx -> ctx.write(() -> {
+                    ctx.setScore(score);
+                    ctx.setTimerSeconds(0);
+                }));
+    }
+
+    private static void runOnce(ScriptedView view, LeaderboardStore leaderboard, Path dir) throws ConfigException {
+        new GameController(
+                configWithPlayers(1, 1), new UserInterface(view, new NoOpInput()),
+                AchievementStore.inMemory(), new CustomMapStore(dir.resolve("custom")),
+                new RandomMapGenerator(new Random(6)), leaderboard).run();
+    }
+
+    @Test
     void resetsLeaderboardFromMainMenuScreen(@TempDir Path dir) throws ConfigException {
         GameConfig config = configWithPlayers(1, 300);
         LeaderboardStore leaderboard = LeaderboardStore.inMemory();
@@ -251,6 +308,8 @@ class GameControllerLeaderboardTest {
         final AtomicInteger lastPostMatchRank = new AtomicInteger(-99);
         boolean returnNullOnNamePrompt;
         boolean rendered;
+        MapChoice mapChoice = new MapChoice.Default();
+        Difficulty difficulty = Difficulty.NORMAL;
 
         ScriptedView(List<MenuOption> menuChoices, List<String> names, List<Boolean> leaderboardResets,
                      AtomicReference<List<LeaderboardEntry>> lastLeaderboard, Consumer<GameContext> onFirstRender) {
@@ -294,7 +353,12 @@ class GameControllerLeaderboardTest {
         @Override
         public MapChoice showMapSelect(GameMap defaultMapPreview, List<String> customMaps,
                                        Function<String, GameMap> customMapPreview) {
-            return new MapChoice.Default();
+            return mapChoice;
+        }
+
+        @Override
+        public Difficulty showDifficultySelect() {
+            return difficulty;
         }
 
         @Override

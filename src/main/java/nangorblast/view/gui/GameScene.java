@@ -1,11 +1,13 @@
 package nangorblast.view.gui;
 
 import java.awt.event.KeyEvent;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
 import nangorblast.model.bomb.BombType;
 import nangorblast.model.map.GameMap;
+import nangorblast.model.player.Player;
 import nangorblast.view.BoardSnapshot;
 import nangorblast.view.BoardSnapshot.Actor;
 import nangorblast.view.BoardSnapshot.BossStatus;
@@ -82,6 +84,7 @@ final class GameScene implements RetroCanvas.Scene {
         }
         drawStatus(p, s);
         drawBoard(p, s, time);
+        drawActivePowerUps(p, s);
         if (overlay != null) {
             overlay.draw(p, time);
         }
@@ -122,7 +125,7 @@ final class GameScene implements RetroCanvas.Scene {
     /**
      * B04 - Status satu pemain di mode co-op: P1 rata kiri, P2 rata kanan. Isinya label pemain
      * (biru/merah, sama dengan How to Play), sisa nyawa, dan gambar bomb yang sedang dipilih
-     * (huruf N/P/R di gambar menandai jenisnya). Pemain yang sudah kehabisan nyawa ditampilkan abu-abu.
+     * (warna dan bentuk gambar menandai jenisnya). Pemain yang sudah kehabisan nyawa ditampilkan abu-abu.
      */
     private static void drawCoopPlayer(Pixels p, PlayerStatus player) {
         boolean out = player.lives() <= 0;
@@ -163,6 +166,72 @@ final class GameScene implements RetroCanvas.Scene {
                         BOARD_Y + boss.position().y() * Sprites.TILE, boss.health(), boss.maxHealth());
             }
         }
+    }
+
+    /** Satu ikon Power-Up aktif di HUD; {@code level} 0 berarti tanpa angka. */
+    private record ActivePowerUp(Item item, int level) {
+    }
+
+    private static final int POWER_UP_Y = BOARD_Y + GameMap.HEIGHT * Sprites.TILE + 6;
+    private static final int POWER_UP_ICON = 10;
+    private static final int POWER_UP_GAP = 3;
+
+    /**
+     * F06 &amp; BX1 - Power-Up yang sedang aktif, di bawah papan. Satu pemain rata kiri; di mode
+     * co-op P1 rata kiri dan P2 rata kanan, sama seperti baris HUD di atas.
+     */
+    private static void drawActivePowerUps(Pixels p, BoardSnapshot s) {
+        List<PlayerStatus> players = s.players();
+        for (PlayerStatus player : players) {
+            List<ActivePowerUp> active = activePowerUps(player);
+            int width = 0;
+            for (ActivePowerUp powerUp : active) {
+                width += entryWidth(powerUp) + POWER_UP_GAP;
+            }
+            int x = player.id() == 2 ? RIGHT - Math.max(0, width - POWER_UP_GAP) : LEFT;
+            for (ActivePowerUp powerUp : active) {
+                Sprites.hudItem(p, powerUp.item(), x, POWER_UP_Y);
+                if (powerUp.level() > 0) {
+                    p.text(String.valueOf(powerUp.level()), x + POWER_UP_ICON + 1, POWER_UP_Y + 2, Palette.WHITE);
+                }
+                x += entryWidth(powerUp) + POWER_UP_GAP;
+            }
+        }
+    }
+
+    private static int entryWidth(ActivePowerUp powerUp) {
+        return POWER_UP_ICON + (powerUp.level() > 0 ? 1 + BitmapFont.width(String.valueOf(powerUp.level()), 1) : 0);
+    }
+
+    private static List<ActivePowerUp> activePowerUps(PlayerStatus player) {
+        List<ActivePowerUp> active = new ArrayList<>();
+        int bombUps = player.bombCapacity() - Player.INITIAL_BOMB_CAPACITY;
+        int fireUps = player.blastRange() - Player.INITIAL_BLAST_RANGE;
+        if (bombUps > 0) {
+            active.add(new ActivePowerUp(Item.BOMB_UP, bombUps));
+        }
+        if (fireUps > 0) {
+            active.add(new ActivePowerUp(Item.FIRE_UP, fireUps));
+        }
+        if (player.speedLevel() > 0) {
+            active.add(new ActivePowerUp(Item.SPEED_UP, player.speedLevel()));
+        }
+        if (player.remoteUnlocked()) {
+            active.add(new ActivePowerUp(Item.REMOTE_DETONATOR, 0));
+        }
+        if (player.shielded()) {
+            active.add(new ActivePowerUp(Item.SHIELD, 0));
+        }
+        if (player.pierceLevel() > 0) {
+            active.add(new ActivePowerUp(Item.PIERCE_BOMB, player.pierceLevel()));
+        }
+        if (player.doubleBomb()) {
+            active.add(new ActivePowerUp(Item.DOUBLE_BOMB, 0));
+        }
+        if (player.diagonalBlast()) {
+            active.add(new ActivePowerUp(Item.DIAGONAL_BLAST, 0));
+        }
+        return active;
     }
 
     private void drawActor(Pixels p, BoardSnapshot s, int x, int y, long time) {

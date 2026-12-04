@@ -16,6 +16,11 @@ import nangorblast.model.bomb.Bomb;
 import nangorblast.model.bomb.BombType;
 import nangorblast.model.bomb.Explosion;
 import nangorblast.model.enemy.BossEnemy;
+import nangorblast.model.enemy.attack.AttackPattern;
+import nangorblast.model.enemy.attack.draco.Bite;
+import nangorblast.model.enemy.attack.draco.FireBreath;
+import nangorblast.model.enemy.attack.draco.Swoop;
+import nangorblast.model.enemy.attack.draco.WingGust;
 import nangorblast.model.entity.Position;
 import nangorblast.model.game.GameContext;
 import nangorblast.model.game.GameInitializer;
@@ -125,6 +130,62 @@ class BoardSnapshotTest {
         assertEquals(Effect.WARNING, s.effectAt(9, 7));
         assertEquals(Effect.WARNING, s.effectAt(8, 7));
         assertEquals(Effect.NONE, s.effectAt(11, 7));
+    }
+
+    @Test
+    void capturesActiveBossAttackWithEffectPerPattern() {
+        assertEquals(Effect.BOSS_FIRE, attackEffect(new FireBreath()));
+        assertEquals(Effect.BOSS_BITE, attackEffect(new Bite()));
+        assertEquals(Effect.BOSS_WIND, attackEffect(new WingGust()));
+        assertEquals(Effect.BOSS_SWOOP, attackEffect(new Swoop()));
+    }
+
+    /** Boss palsu yang sedang menyerang tile (9,7) dan (8,7) dengan {@code pattern}. */
+    private Effect attackEffect(AttackPattern pattern) {
+        context.getEnemies().clear();
+        context.getEnemies().add(new BossEnemy(new Position(10, 7), 1.0) {
+            @Override
+            public List<Position> getActiveAttackTiles() {
+                return List.of(new Position(9, 7), new Position(8, 7));
+            }
+
+            @Override
+            public AttackPattern getCurrentAttack() {
+                return pattern;
+            }
+
+            @Override
+            public void tick(GameContext ctx) {
+                // tidak dipakai di test
+            }
+        });
+
+        BoardSnapshot s = capture();
+        assertEquals(s.effectAt(9, 7), s.effectAt(8, 7));
+        assertEquals(Effect.NONE, s.effectAt(11, 7));
+        return s.effectAt(9, 7);
+    }
+
+    @Test
+    void capturesActivePowerUpsForHud() {
+        PlayerStatus fresh = capture().players().get(0);
+        assertEquals(0, fresh.speedLevel());
+        assertEquals(0, fresh.pierceLevel());
+        assertFalse(fresh.doubleBomb());
+        assertFalse(fresh.diagonalBlast());
+
+        Player player = context.getPlayer();
+        player.increaseSpeed();
+        player.increaseSpeed();
+        player.increasePierceLevel();
+        player.unlockDoubleBomb();
+        player.unlockDiagonalBlast();
+        PlayerStatus status = capture().players().get(0);
+
+        assertEquals(2, status.speedLevel());
+        assertEquals(1, status.pierceLevel());
+        assertTrue(status.doubleBomb());
+        assertTrue(status.diagonalBlast());
     }
 
     @Test

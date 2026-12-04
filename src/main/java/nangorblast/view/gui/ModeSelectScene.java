@@ -21,16 +21,6 @@ final class ModeSelectScene implements RetroCanvas.Scene {
     private static final int CARD_H = 36;
     private static final int CARD_Y = 38;
     private static final int SPRITE_Y = CARD_Y + (CARD_H - Sprites.TILE) / 2;
-    private static final int RULES_Y = 110;
-
-    private static final List<String> ONE_PLAYER_RULES = List.of(
-            "PINTU TERBUKA SETELAH SEMUA MUSUH KALAH");
-    /** Ringkasan aturan B04 supaya pemain tahu bedanya sebelum bermain berdua. */
-    private static final List<String> TWO_PLAYER_RULES = List.of(
-            "NYAWA, POWER-UP, DAN BOMB MASING-MASING",
-            "SKOR DAN TIMER DIPAKAI BERSAMA",
-            "LEDAKAN JUGA MELUKAI TEMAN",
-            "PINTU TERBUKA SETELAH DRACO KALAH");
 
     private Consumer<PlayerMode> onDone = mode -> { };
     private String message;
@@ -50,14 +40,6 @@ final class ModeSelectScene implements RetroCanvas.Scene {
         return menu;
     }
 
-    private static void drawRules(Pixels p, List<String> rules) {
-        int y = RULES_Y;
-        for (String rule : rules) {
-            p.textCentered(rule, y, Palette.LIGHT_GRAY, 1);
-            y += BitmapFont.LINE_HEIGHT;
-        }
-    }
-
     @Override
     public void draw(Pixels p, long time) {
         p.fill(0, 0, p.width(), p.height(), Palette.BLACK);
@@ -69,19 +51,17 @@ final class ModeSelectScene implements RetroCanvas.Scene {
         if (MODES.get(menu.selected()) == PlayerMode.ONE_PLAYER) {
             Sprites.player(p, center - Sprites.TILE / 2, SPRITE_Y, Palette.BLUE, Direction.DOWN, false, time);
             p.textCentered("MAIN SENDIRIAN", 86, Palette.LIGHT_BLUE, 1);
-            drawRules(p, ONE_PLAYER_RULES);
         } else {
             Sprites.player(p, center - Sprites.TILE - 6, SPRITE_Y, Palette.BLUE, Direction.DOWN, false, time);
             Sprites.player(p, center + 6, SPRITE_Y, Palette.RED, Direction.DOWN, false, time);
             p.textCentered("CO-OP DI SATU KEYBOARD", 86, Palette.LIGHT_BLUE, 1);
             p.textCentered("P1 WASD   P2 PANAH", 97, Palette.WHITE, 1);
-            drawRules(p, TWO_PLAYER_RULES);
         }
 
-        menu.draw(p, 162);
+        menu.draw(p, 130);
 
         if (message != null) {
-            p.textCentered(message, 196, Palette.RED, 1);
+            p.textCentered(message, 172, Palette.RED, 1);
         }
         p.textCentered("ATAS/BAWAH PILIH   ENTER LANJUT", 214, Palette.GRAY, 1);
         p.textCentered("ESC KEMBALI", 225, Palette.GRAY, 1);
