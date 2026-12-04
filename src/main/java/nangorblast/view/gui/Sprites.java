@@ -351,12 +351,12 @@ final class Sprites {
      * F02.3 poin 10 - Setiap jenis bomb punya tampilan yang bisa dibedakan.
      *
      * <p>Supaya tetap jelas bagi pemain yang sulit membedakan warna, perbedaannya tidak
-     * hanya warna, tetapi juga huruf dan bentuk/animasi:
+     * hanya warna, tetapi juga bentuk/animasi:
      * <ul>
-     *   <li><b>Normal</b> - badan hitam, huruf "N", sumbu menyala.</li>
-     *   <li><b>Pumped</b> - badan merah, huruf "P", sumbu menyala, dan cahaya oranye yang
+     *   <li><b>Normal</b> - badan hitam, sumbu menyala.</li>
+     *   <li><b>Pumped</b> - badan merah, sumbu menyala, dan cahaya oranye yang
      *       berdenyut di sekeliling bomb (menandakan ledakan lebih besar).</li>
-     *   <li><b>Remote</b> - badan biru, huruf "R", antena dengan lampu hijau berkedip
+     *   <li><b>Remote</b> - badan biru, antena dengan lampu hijau berkedip
      *       (tidak punya sumbu karena hanya meledak lewat tombol Q).</li>
      * </ul>
      */
@@ -371,20 +371,17 @@ final class Sprites {
                     p.sprite(BOMB_GLOW, x, y + 1, Palette.ORANGE);
                 }
                 bomb(p, x, y, Palette.RED, false, time);
-                p.text("P", x + 6, y + 6, Palette.WHITE);
             }
             case BOMB_REMOTE -> {
                 bomb(p, x, y, Palette.BLUE, true, time);
-                p.text("R", x + 6, y + 6, Palette.WHITE);
             }
             default -> {
                 bomb(p, x, y, Palette.DARK_GRAY, false, time);
-                p.text("N", x + 6, y + 6, Palette.LIGHT_GRAY);
             }
         }
     }
 
-    /** Bomb polos (tanpa huruf), untuk ikon aplikasi dan hiasan menu. */
+    /** Bomb polos dengan warna badan {@code body}; dipakai juga untuk ikon aplikasi dan hiasan menu. */
     static void bomb(Pixels p, int x, int y, int body, boolean remote, long time) {
         p.sprite(BOMB, x, y, body);
         boolean blink = time / 150 % 2 == 0;

@@ -125,7 +125,7 @@ final class GameScene implements RetroCanvas.Scene {
     /**
      * B04 - Status satu pemain di mode co-op: P1 rata kiri, P2 rata kanan. Isinya label pemain
      * (biru/merah, sama dengan How to Play), sisa nyawa, dan gambar bomb yang sedang dipilih
-     * (huruf N/P/R di gambar menandai jenisnya). Pemain yang sudah kehabisan nyawa ditampilkan abu-abu.
+     * (warna dan bentuk gambar menandai jenisnya). Pemain yang sudah kehabisan nyawa ditampilkan abu-abu.
      */
     private static void drawCoopPlayer(Pixels p, PlayerStatus player) {
         boolean out = player.lives() <= 0;
