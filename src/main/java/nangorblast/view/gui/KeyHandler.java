@@ -24,4 +24,12 @@ interface KeyHandler {
     default void focusLost() {
         // default: tidak ada state yang perlu dilepas
     }
+
+    /**
+     * @return true jika layar sedang menerima input ketikan teks (mis. nama map di Map Maker),
+     *         sehingga shortcut global seperti tombol M (mute) diteruskan sebagai huruf biasa
+     */
+    default boolean handlesTextInput() {
+        return false;
+    }
 }

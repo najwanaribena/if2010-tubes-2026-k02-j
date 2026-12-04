@@ -1,8 +1,13 @@
 package nangorblast.view;
 
+import java.util.List;
+import java.util.function.Function;
+
 import nangorblast.model.achievement.AchievementStore;
 import nangorblast.model.game.GameContext;
 import nangorblast.model.game.GameState;
+import nangorblast.model.map.GameMap;
+import nangorblast.model.player.PlayerCharacter;
 
 /**
  * Kontrak tampilan (bagian "View" dari MVC). Implementasi: {@code SwingView}; test memakai view palsu.
@@ -24,6 +29,32 @@ public interface GameView extends AutoCloseable {
 
     /** F09.1 - Tampilkan menu utama dan tunggu sampai pemain memilih opsi yang valid. */
     MenuOption showMainMenu();
+
+    /**
+     * BX3 - Tampilkan layar pilih karakter setelah Start Game.
+     *
+     * @return karakter yang dipilih, atau null jika pemain membatalkan (kembali ke menu)
+     */
+    default PlayerCharacter showCharacterSelect() {
+        return PlayerCharacter.defaultCharacter();
+    }
+
+    /**
+     * B03 - Tampilkan layar pemilihan map sebelum memulai permainan (default, custom, atau random).
+     *
+     * @param defaultMapPreview pratinjau map default (boleh null jika gagal dimuat)
+     * @param customMaps        daftar nama map buatan pemain yang tersimpan
+     * @param customMapPreview  loader pratinjau untuk nama map custom (mengembalikan null jika gagal)
+     */
+    default MapChoice showMapSelect(GameMap defaultMapPreview, List<String> customMaps,
+                                    Function<String, GameMap> customMapPreview) {
+        return new MapChoice.Default();
+    }
+
+    /** B03 - Tampilkan editor Map Maker; kembali ke menu utama setelah pemain keluar. */
+    default void showMapMaker(MapMakerActions actions) {
+        // default: tidak ada editor
+    }
 
     /** F09.1.1 - Tampilkan petunjuk permainan; kembali setelah pemain selesai membaca. */
     void showHowToPlay();

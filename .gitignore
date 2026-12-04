@@ -21,3 +21,7 @@ Thumbs.db
 
 # Progres achievement (BX6)
 data/
+
+# Map buatan pemain (B03)
+config/maps/custom/*
+!config/maps/custom/.gitkeep

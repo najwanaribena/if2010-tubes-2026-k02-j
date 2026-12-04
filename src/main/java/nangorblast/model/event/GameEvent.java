@@ -6,6 +6,7 @@ import nangorblast.model.bomb.BombType;
 import nangorblast.model.bomb.Explosion;
 import nangorblast.model.enemy.BossEnemy;
 import nangorblast.model.enemy.Enemy;
+import nangorblast.model.entity.Direction;
 import nangorblast.model.enemy.attack.AttackPattern;
 import nangorblast.model.entity.Entity;
 import nangorblast.model.game.GameState;
@@ -66,6 +67,10 @@ public interface GameEvent {
 
     /** Bomb meledak (fuse habis, Remote Bomb diledakkan, atau chain reaction). */
     record BombExploded(Bomb bomb) implements GameEvent {
+    }
+
+    /** B02 - Player menendang bomb sehingga bomb mulai meluncur ke {@code direction}. */
+    record BombKicked(Bomb bomb, Player kicker, Direction direction) implements GameEvent {
     }
 
     /** Player mengganti jenis bomb yang akan dipasang berikutnya. */

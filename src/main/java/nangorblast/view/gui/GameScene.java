@@ -4,10 +4,12 @@ import java.awt.event.KeyEvent;
 import java.util.List;
 import java.util.function.Consumer;
 
+import nangorblast.model.bomb.BombType;
 import nangorblast.model.map.GameMap;
 import nangorblast.view.BoardSnapshot;
 import nangorblast.view.BoardSnapshot.Actor;
 import nangorblast.view.BoardSnapshot.BossStatus;
+import nangorblast.view.BoardSnapshot.Item;
 import nangorblast.view.BoardSnapshot.PlayerStatus;
 import nangorblast.view.PauseOption;
 import nangorblast.view.audio.SoundPlayer;
@@ -104,6 +106,12 @@ final class GameScene implements RetroCanvas.Scene {
         }
         p.textRight(lives.toString(), RIGHT, 18, Palette.WHITE);
         p.text(bombs.toString(), LEFT, 32, Palette.YELLOW);
+        // F02.3 poin 3 & 10 - selain teks, tampilkan juga gambar bomb yang sedang dipilih
+        // supaya pemain langsung tahu bentuk bomb yang akan muncul di map.
+        if (players.size() == 1) {
+            Sprites.typedBomb(p, itemOf(players.get(0).selectedBomb()),
+                    LEFT + BitmapFont.width(bombs.toString(), 1) + 3, 28, 0);
+        }
         p.textCentered("ENEMY " + s.normalEnemiesLeft(), 32, Palette.WHITE, 1);
 
         String boss = s.bosses().stream()
@@ -146,7 +154,16 @@ final class GameScene implements RetroCanvas.Scene {
             player = s.players().stream().filter(pl -> pl.id() == id).findFirst().orElse(null);
         }
         Sprites.actor(p, actor, BOARD_X + x * Sprites.TILE, BOARD_Y + y * Sprites.TILE,
-                player == null ? null : player.facing(), player != null && player.invulnerable(), time);
+                player == null ? null : player.facing(), player != null && player.invulnerable(),
+                player == null ? null : player.character(), time);
+    }
+
+    private static Item itemOf(BombType type) {
+        return switch (type) {
+            case NORMAL -> Item.BOMB_NORMAL;
+            case PUMPED -> Item.BOMB_PUMPED;
+            case REMOTE -> Item.BOMB_REMOTE;
+        };
     }
 
     private record Box(int x, int y) {

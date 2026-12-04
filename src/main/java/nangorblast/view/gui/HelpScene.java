@@ -13,6 +13,7 @@ final class HelpScene implements RetroCanvas.Scene {
     /** Kolom: aksi, tombol Player 1, tombol Player 2 (B04). Kosong berarti tombol bersama. */
     private static final String[][] CONTROLS = {
         {"GERAK", "WASD", "PANAH"},
+        {"TENDANG", "JALAN KE BOMB", ""},
         {"PASANG BOMB", "SPACE/B", "ENTER"},
         {"GANTI BOMB", "E", "R-SHIFT"},
         {"REMOTE", "Q", "R-CTRL"},
@@ -87,8 +88,8 @@ final class HelpScene implements RetroCanvas.Scene {
         }
         drawBombTypes(p, 193, 63);
 
-        drawColumn(p, LEFT, 16, 124);
-        drawColumn(p, RIGHT, 134, 124);
+        drawColumn(p, LEFT, 16, 134);
+        drawColumn(p, RIGHT, 134, 134);
 
         menu.draw(p, 224);
     }

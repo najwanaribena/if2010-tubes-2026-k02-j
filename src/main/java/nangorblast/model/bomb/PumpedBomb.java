@@ -12,6 +12,13 @@ import nangorblast.model.player.Player;
  * Fuse berlangsung selama 4,5 detik.
  * Jarak ledakannya bertambah 2 tile dari blastRange milik Player,
  * tetapi jarak maksimalnya dibatasi sampai 7 tile.
+ *
+ * <p><b>Sesuai spesifikasi F02.2.2:</b> tersedia sejak awal (poin 1), dipilih sebelum
+ * dipasang (poin 2), meledak 4,5 detik (poin 3), jangkauan +2 dari Normal Bomb (poin 4),
+ * maksimum 7 tile (poin 5), bisa menghancurkan Reinforced Block (poin 6, dicek di
+ * ReinforcedBlock.canBeDestroyedBy), memberi 2 damage ke boss rentan (poin 7, di
+ * BossEnemy.damageFrom), dan memakai 1 kapasitas bomb (poin 8).
+ * Di layar digambar sebagai bomb merah berhuruf "P" yang berdenyut (F02.3 poin 10).
  */
 public class PumpedBomb extends Bomb {
 

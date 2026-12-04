@@ -2,7 +2,7 @@
 
 Tugas Besar IF2010 Pemrograman Berorientasi Objek, K02 Kelompok J.
 
-Nangor Blast adalah bomber game berbasis GUI yang dibuat dengan Java Swing. Pemain mengendalikan Deeper di map Green Garden untuk mengalahkan semua Normal Enemy dan Boss Draco, lalu mencapai exit sebelum timer habis.
+Nangor Blast adalah bomber game berbasis GUI yang dibuat dengan Java Swing. Pemain memilih karakter, lalu bermain di map Green Garden untuk mengalahkan semua Normal Enemy dan Boss Draco, kemudian mencapai exit sebelum timer habis.
 
 <p>
   <img src=".github/screenshots/menu.png" alt="Main menu" width="32%">
@@ -37,18 +37,19 @@ make run
 
 ## Controls
 
-| Action | Player 1 | Player 2 (2 PLAYER) |
+| Action | Player 1 | Player 2 |
 |---|---|---|
 | Move | W A S D | Arrow keys |
+| Kick bomb | Walk into it | Walk into it |
 | Place bomb | Space / B | Enter |
 | Switch bomb type | E | Right Shift |
 | Detonate Remote Bomb | Q | Right Ctrl |
 | Pause | P / Esc | P / Esc |
 | Mute / unmute | M | M |
 
-Pilih **2 PLAYER** di menu utama untuk mode co-op (B04). Kedua pemain bermain di map yang sama,
-nyawa dan Power-Up dihitung per pemain, sedangkan skor dan timer dipakai bersama. Permainan
-menang jika Boss sudah dikalahkan dan minimal satu pemain yang masih hidup mencapai pintu keluar.
+Mode co-op (B04): kedua pemain bermain di map yang sama, nyawa dan Power-Up dihitung per pemain,
+sedangkan skor dan timer dipakai bersama. Permainan menang jika Boss sudah dikalahkan dan minimal
+satu pemain yang masih hidup mencapai pintu keluar.
 
 ## Pembagian Tugas
 
@@ -75,14 +76,14 @@ menang jika Boss sudah dikalahkan dan minimal satu pemain yang masih hidup menca
 | F08 | Score | Done |
 | F09 | Game Flow | Done |
 | B01 | GUI | Done |
-| B02 | Bomb Kick | Not started |
-| B03 | Map Maker | Not started |
+| B02 | Bomb Kick | Done |
+| B03 | Map Maker | Done |
 | B04 | Local Multiplayer | Done |
 | B05 | Design Pattern | Done |
 | BX1 | Extra Power-Up | Not started |
 | BX2 | Difficulty Level | Not started |
-| BX3 | Character Select | Not started |
+| BX3 | Character Select | Done |
 | BX4 | Leaderboard | Not started |
-| BX5 | Easter Egg | Not started |
+| BX5 | Easter Egg | Done |
 | BX6 | Achievement | Done |
 | BX7 | Sound Effect | Done |

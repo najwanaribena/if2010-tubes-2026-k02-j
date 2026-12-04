@@ -18,6 +18,7 @@ import nangorblast.model.game.GameContext;
 import nangorblast.model.game.GameRules;
 import nangorblast.model.map.GameMap;
 import nangorblast.model.player.Player;
+import nangorblast.model.player.PlayerCharacter;
 import nangorblast.model.powerup.PowerUp;
 
 /**
@@ -41,7 +42,7 @@ public final class BoardSnapshot {
 
     public record PlayerStatus(int id, Position position, Direction facing, int lives, BombType selectedBomb,
                                boolean remoteUnlocked, int activeBombs, int bombCapacity, int blastRange,
-                               double speed, boolean invulnerable, boolean alive) {
+                               double speed, boolean invulnerable, boolean alive, PlayerCharacter character) {
     }
 
     public record BossStatus(String name, Position position, int health, int maxHealth, boolean active) {
@@ -111,7 +112,7 @@ public final class BoardSnapshot {
             s.players.add(new PlayerStatus(player.getId(), player.getPosition(), player.getDirection(),
                     player.getLives(), player.getSelectedBombType(), player.isRemoteUnlocked(),
                     player.getActiveBombs(), player.getBombCapacity(), player.getBlastRange(),
-                    player.getSpeed(), player.isInvulnerable(), alive));
+                    player.getSpeed(), player.isInvulnerable(), alive, player.getCharacter()));
             if (alive) {
                 s.set(s.actors, player.getPosition(), player.getId() == 2 ? Actor.PLAYER_2 : Actor.PLAYER_1);
             }

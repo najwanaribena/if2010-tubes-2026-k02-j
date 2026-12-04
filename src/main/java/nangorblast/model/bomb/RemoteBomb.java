@@ -1,7 +1,6 @@
 package nangorblast.model.bomb;
 
 import nangorblast.model.entity.Position;
-import nangorblast.model.game.GameContext;
 import nangorblast.model.player.Player;
 
 /**
@@ -14,6 +13,11 @@ import nangorblast.model.player.Player;
  * perintah detonate.
  *
  * Jarak ledakannya mengikuti blastRange milik Player yang memasangnya.
+ *
+ * <p><b>Sesuai spesifikasi F02.2.3:</b> hanya bisa dipakai setelah punya Remote Detonator
+ * (dicek di Player.placeBomb), tidak meledak karena fuse (fuse = -1), diledakkan lewat
+ * perintah DETONATE / tombol Q (Player.detonate), jangkauan = blastRange Player, memberi
+ * 1 damage ke boss yang rentan (BossEnemy.damageFrom), dan memakai 1 kapasitas bomb.
  */
 public class RemoteBomb extends Bomb {
 
@@ -57,16 +61,11 @@ public class RemoteBomb extends Bomb {
         return BombType.REMOTE;
     }
 
-    /**
-     * Remote Bomb tidak mengurangi fuse secara otomatis.
+    /*
+     * Catatan: Remote Bomb sengaja TIDAK meng-override tick().
      *
-     * Method ini sengaja dikosongkan karena Remote Bomb hanya
-     * akan meledak ketika Player pemiliknya memanggil detonate().
-     *
-     * @param context kondisi game yang sedang berjalan
+     * Bomb.tick() sudah melewati hitung mundur untuk bomb dengan fuse -1, sehingga
+     * Remote Bomb tetap tidak meledak sendiri (F02.2.3 poin 2). Dengan memakai tick()
+     * milik Bomb, Remote Bomb tetap bisa meluncur ketika ditendang (bonus B02 Bomb Kick).
      */
-    @Override
-    public void tick(GameContext context) {
-        // Sengaja kosong: Remote Bomb menunggu perintah detonate dari Player.
-    }
 }
