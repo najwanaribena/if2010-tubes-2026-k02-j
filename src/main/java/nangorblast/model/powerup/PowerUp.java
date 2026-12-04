@@ -88,7 +88,17 @@ public abstract class PowerUp extends Entity {
      * @return {@link Optional} berisi Power-Up jika drop berhasil, atau empty jika tidak
      */
     public static Optional<PowerUp> trySpawnFromBlock(Position position, Random random) {
-        if (random.nextDouble() < DROP_CHANCE) {
+        return trySpawnFromBlock(position, random, DROP_CHANCE);
+    }
+
+    /**
+     * BX2 - Sama seperti {@link #trySpawnFromBlock(Position, Random)}, tetapi peluangnya mengikuti
+     * tingkat kesulitan.
+     *
+     * @param chance peluang drop antara 0 dan 1
+     */
+    public static Optional<PowerUp> trySpawnFromBlock(Position position, Random random, double chance) {
+        if (random.nextDouble() < chance) {
             return Optional.of(random(position, random));
         }
         return Optional.empty();

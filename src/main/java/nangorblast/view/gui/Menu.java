@@ -50,6 +50,13 @@ final class Menu implements KeyHandler {
         locked = false;
     }
 
+    /** BX2 - Memindahkan kursor ke opsi tertentu, misalnya pilihan bawaan sebuah layar. */
+    void select(int index) {
+        if (index >= 0 && index < options.size()) {
+            selected = index;
+        }
+    }
+
     /** Indeks opsi yang sedang disorot kursor. */
     int selected() {
         return selected;

@@ -12,6 +12,7 @@ import javax.swing.SwingUtilities;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import nangorblast.model.game.Difficulty;
 import nangorblast.model.achievement.AchievementStore;
 import nangorblast.model.event.GameEvent;
 import nangorblast.model.game.GameContext;
@@ -79,6 +80,12 @@ public final class SwingView implements GameView {
     @Override
     public PlayerMode showModeSelect() {
         return await(window::showModeSelect);
+    }
+
+    /** BX2 - Menunggu pemain memilih tingkat kesulitan (null = kembali ke menu utama). */
+    @Override
+    public Difficulty showDifficultySelect() {
+        return await(window::showDifficultySelect);
     }
 
     /** BX3 - Menunggu pemain memilih karakter (null = kembali ke menu utama). */

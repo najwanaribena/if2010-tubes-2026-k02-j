@@ -25,6 +25,7 @@ import javax.swing.WindowConstants;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import nangorblast.model.game.Difficulty;
 import nangorblast.model.achievement.Achievement;
 import nangorblast.model.achievement.AchievementStore;
 import nangorblast.model.leaderboard.LeaderboardEntry;
@@ -56,6 +57,7 @@ final class GameWindow {
     private final SoundPlayer audio;
     private final TitleScene titleScene;
     private final ModeSelectScene modeScene;
+    private final DifficultySelectScene difficultyScene;
     private final CharacterSelectScene characterScene;
     private final HelpScene helpScene;
     private final GameScene gameScene;
@@ -78,6 +80,7 @@ final class GameWindow {
         this.audio = audio;
         this.titleScene = new TitleScene(audio);
         this.modeScene = new ModeSelectScene(audio);
+        this.difficultyScene = new DifficultySelectScene(audio);
         this.characterScene = new CharacterSelectScene(audio);
         this.helpScene = new HelpScene(audio);
         this.gameScene = new GameScene(audio);
@@ -123,6 +126,12 @@ final class GameWindow {
     void showModeSelect(Consumer<PlayerMode> onChoose) {
         setKeyHandler(modeScene.prepare(once(onChoose)));
         canvas.setScene(modeScene);
+    }
+
+    /** BX2 - Layar pilih kesulitan; {@code onChoose} menerima null jika pemain menekan ESC. */
+    void showDifficultySelect(Consumer<Difficulty> onChoose) {
+        setKeyHandler(difficultyScene.prepare(once(onChoose)));
+        canvas.setScene(difficultyScene);
     }
 
     /** BX3 - Layar pilih karakter; {@code onChoose} menerima null jika pemain menekan ESC. */

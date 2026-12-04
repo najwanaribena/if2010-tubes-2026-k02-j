@@ -11,6 +11,7 @@ import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import nangorblast.model.enemy.BossEnemy;
 import nangorblast.model.enemy.Enemy;
 import nangorblast.model.enemy.NormalEnemy;
 import nangorblast.model.entity.Direction;
@@ -51,6 +52,9 @@ public class GameInitializer {
      * jadi restart dari mode 2 pemain tetap 2 pemain.
      */
     private int playerCount = 1;
+
+    /** BX2 - Tingkat kesulitan permainan berikutnya; dipertahankan saat restart. */
+    private Difficulty difficulty = Difficulty.defaultDifficulty();
 
     /** B04 &amp; BX3 - Karakter Player 2 di mode co-op, dipilih setelah Player 1. */
     private PlayerCharacter secondCharacter = PlayerCharacter.defaultCharacter();
@@ -110,14 +114,35 @@ public class GameInitializer {
             context.getBlocks().addAll(entities.blocks());
             context.getPowerUps().addAll(entities.powerUps());
             context.setScore(0);
-            context.setTimerSeconds(initialTimerSeconds);
+            context.setDifficulty(difficulty);
+            applyDifficulty(entities.enemies());
+            context.setTimerSeconds(difficulty.scaleTimer(initialTimerSeconds));
             context.setGameState(GameState.PLAYING);
             context.getEventBus().publish(new GameEvent.GameStarted());
         });
 
-        log.info("Permainan diinisialisasi: {} player, {} enemy, {} block, timer {}s",
+        log.info("Permainan diinisialisasi: {} player, {} enemy, {} block, timer {}s, kesulitan {}",
                 entities.players().size(), entities.enemies().size(),
-                entities.blocks().size(), initialTimerSeconds);
+                entities.blocks().size(), difficulty.scaleTimer(initialTimerSeconds), difficulty);
+    }
+
+    /** BX2 - Kecepatan enemy dan cooldown Boss mengikuti tingkat kesulitan. */
+    private void applyDifficulty(List<Enemy> enemies) {
+        for (Enemy enemy : enemies) {
+            enemy.setSpeedMultiplier(difficulty.getEnemySpeedMultiplier());
+            if (enemy instanceof BossEnemy boss) {
+                boss.setCooldownSeconds(difficulty.getBossCooldownSeconds());
+            }
+        }
+    }
+
+    /** BX2 - Mengatur tingkat kesulitan untuk inisialisasi berikutnya (dan restart). */
+    public void setDifficulty(Difficulty difficulty) {
+        this.difficulty = difficulty == null ? Difficulty.defaultDifficulty() : difficulty;
+    }
+
+    public Difficulty getDifficulty() {
+        return difficulty;
     }
 
     /** BX3 - Mengatur karakter yang dipakai pada inisialisasi berikutnya (dan restart). */

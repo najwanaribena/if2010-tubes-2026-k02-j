@@ -54,6 +54,8 @@ public class ChaseBehavior implements MovementBehavior {
     }
 
     private Player playerInRange(Enemy self, GameContext context) {
+        // BX2: jarak deteksi mengikuti tingkat kesulitan (NORMAL = DETECTION_RANGE).
+        int range = context.getDifficulty().getChaseRange();
         Player nearest = null;
         int best = Integer.MAX_VALUE;
         for (Player player : context.getPlayers()) {
@@ -61,7 +63,7 @@ public class ChaseBehavior implements MovementBehavior {
                 continue;
             }
             int distance = player.getPosition().manhattanDistance(self.getPosition());
-            if (distance <= DETECTION_RANGE && distance < best) {
+            if (distance <= range && distance < best) {
                 best = distance;
                 nearest = player;
             }

@@ -37,6 +37,8 @@ public class GameContext {
     private final GameEventBus eventBus = new GameEventBus();
 
     private GameMap currentMap;
+    /** BX2 - Diatur ulang oleh GameInitializer setiap inisialisasi dan restart. */
+    private Difficulty difficulty = Difficulty.defaultDifficulty();
     private final List<Player> players = new ArrayList<>();
     private final List<Enemy> enemies = new ArrayList<>();
     private final List<Bomb> bombs = new ArrayList<>();
@@ -141,6 +143,15 @@ public class GameContext {
 
     public void setTimerSeconds(int timerSeconds) {
         this.timerSeconds = timerSeconds;
+    }
+
+    /** BX2 - Tingkat kesulitan permainan yang sedang berjalan. */
+    public Difficulty getDifficulty() {
+        return difficulty;
+    }
+
+    public void setDifficulty(Difficulty difficulty) {
+        this.difficulty = difficulty == null ? Difficulty.defaultDifficulty() : difficulty;
     }
 
     public long getTickCount() {

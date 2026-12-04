@@ -59,6 +59,8 @@ public abstract class BossEnemy extends Enemy {
     private Direction direction;
     private BossState state;
     private int stateTicksLeft;
+    /** BX2 - Lama cooldown setelah menyerang; bawaan {@link #COOLDOWN_SECONDS} (NORMAL). */
+    private double cooldownSeconds = COOLDOWN_SECONDS;
     private boolean started;
 
     private AttackPlan currentPlan;
@@ -198,7 +200,7 @@ public abstract class BossEnemy extends Enemy {
 
     private void finishAttack() {
         state = BossState.COOLDOWN;
-        stateTicksLeft = ticks(COOLDOWN_SECONDS);
+        stateTicksLeft = ticks(cooldownSeconds);
         if (currentPlan.pattern().makesBossVulnerable()) {
             vulnerable = true;
             vulnerableTicksLeft = ticks(VULNERABLE_SECONDS);
@@ -330,5 +332,17 @@ public abstract class BossEnemy extends Enemy {
 
     public boolean isVulnerable() {
         return vulnerable;
+    }
+
+    /** BX2 - Mengatur lama cooldown serangan sesuai tingkat kesulitan. */
+    public void setCooldownSeconds(double cooldownSeconds) {
+        if (cooldownSeconds <= 0) {
+            throw new IllegalArgumentException("Cooldown harus positif: " + cooldownSeconds);
+        }
+        this.cooldownSeconds = cooldownSeconds;
+    }
+
+    public double getCooldownSeconds() {
+        return cooldownSeconds;
     }
 }

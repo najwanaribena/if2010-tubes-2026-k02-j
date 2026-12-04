@@ -28,7 +28,7 @@ public final class ScoreManager {
     public ScoreManager(GameContext context) {
         this.context = context;
         context.getEventBus().subscribe(GameEvent.EnemyDefeated.class,
-                event -> addPoints(event.enemy().getScoreValue()));
+                event -> addPoints(context.getDifficulty().scaleScore(event.enemy().getScoreValue())));
     }
 
     public void addPoints(int points) {
@@ -44,7 +44,9 @@ public final class ScoreManager {
     public int applyWinBonus() {
         int bonus = context.writeAndGet(() -> {
             int lives = context.getPlayers().stream().mapToInt(Player::getLives).sum();
-            int value = lives * POINTS_PER_LIFE + context.getTimerSeconds() * POINTS_PER_SECOND;
+            int base = lives * POINTS_PER_LIFE + context.getTimerSeconds() * POINTS_PER_SECOND;
+            // BX2: bonus kemenangan ikut dikali pengali skor tingkat kesulitan
+            int value = context.getDifficulty().scaleScore(base);
             context.setScore(context.getScore() + value);
             return value;
         });

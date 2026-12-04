@@ -3,6 +3,7 @@ package nangorblast.view;
 import java.util.List;
 import java.util.function.Function;
 
+import nangorblast.model.game.Difficulty;
 import nangorblast.model.achievement.AchievementStore;
 import nangorblast.model.game.GameContext;
 import nangorblast.model.game.GameState;
@@ -38,6 +39,15 @@ public interface GameView extends AutoCloseable {
      */
     default PlayerMode showModeSelect() {
         return PlayerMode.ONE_PLAYER;
+    }
+
+    /**
+     * BX2 - Tampilkan layar pilih tingkat kesulitan, setelah layar pilih mode.
+     *
+     * @return tingkat kesulitan yang dipilih, atau null jika pemain membatalkan (kembali ke menu)
+     */
+    default Difficulty showDifficultySelect() {
+        return Difficulty.defaultDifficulty();
     }
 
     /**
