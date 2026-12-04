@@ -55,6 +55,8 @@ public final class KeyBindings {
         map.put(KeyEvent.VK_ENTER, new PlayerCommand(2, Command.PLACE_BOMB));
         map.put(sided(KeyEvent.VK_SHIFT, KeyEvent.KEY_LOCATION_RIGHT), new PlayerCommand(2, Command.SWITCH_BOMB_TYPE));
         map.put(sided(KeyEvent.VK_CONTROL, KeyEvent.KEY_LOCATION_RIGHT), new PlayerCommand(2, Command.DETONATE));
+        // cadangan untuk keyboard laptop yang tidak punya Ctrl kanan
+        map.put(KeyEvent.VK_PERIOD, new PlayerCommand(2, Command.DETONATE));
         // Umum
         map.put(KeyEvent.VK_P, new PlayerCommand(1, Command.PAUSE));
         map.put(KeyEvent.VK_ESCAPE, new PlayerCommand(1, Command.PAUSE));

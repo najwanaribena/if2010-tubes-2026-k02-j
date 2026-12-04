@@ -12,18 +12,24 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import nangorblast.model.bomb.Bomb;
+import nangorblast.model.bomb.BombType;
 import nangorblast.model.entity.Direction;
 import nangorblast.model.entity.Position;
 import nangorblast.model.map.GameMap;
 import nangorblast.model.player.Player;
+import nangorblast.model.player.PlayerCharacter;
 import nangorblast.model.powerup.PowerUp;
 import nangorblast.model.powerup.PowerUpType;
+import nangorblast.testsupport.Sim;
 
 /** B04 - Local Multiplayer (co-op dua pemain pada satu perangkat). */
 class LocalMultiplayerTest {
 
     private static final Path MAP_A = Path.of("config", "maps", "map_a.txt");
     private static final Position EXIT = new Position(12, 1);
+    /** Lebih dari fuse Normal Bomb (3 detik) ditambah durasi ledakan (0,5 detik). */
+    private static final int BOMB_RESOLVE_TICKS = 40;
 
     private GameMap map;
     private GameContext context;
@@ -63,6 +69,20 @@ class LocalMultiplayerTest {
 
         assertEquals(2, context.getPlayers().size());
         assertEquals(player(2).getSpawnPosition(), player(2).getPosition());
+    }
+
+    @Test
+    void eachPlayerUsesOwnCharacterAndKeepsItAfterRestart() throws Exception {
+        initializer.setCharacter(PlayerCharacter.MEBEL);
+        initializer.setSecondCharacter(PlayerCharacter.PAMAN_FROD);
+        initializer.initialize(context, map);
+
+        assertEquals(PlayerCharacter.MEBEL, player(1).getCharacter());
+        assertEquals(PlayerCharacter.PAMAN_FROD, player(2).getCharacter());
+        assertEquals(PlayerCharacter.PAMAN_FROD.getBaseSpeed(), player(2).getSpeed());
+
+        initializer.restart(context);
+        assertEquals(PlayerCharacter.PAMAN_FROD, player(2).getCharacter());
     }
 
     @Test
@@ -142,6 +162,63 @@ class LocalMultiplayerTest {
         knockOut(player(1));
 
         assertTrue(GameRules.evaluate(context).isEmpty());
+    }
+
+    // ---- bomb antar pemain (B04 poin 3 & 6) ----
+
+    @Test
+    void explosionFromOnePlayerAlsoHurtsTheOther() {
+        disableEnemies();
+        assertTrue(player(1).placeBomb(context));
+
+        Sim.step(context, BOMB_RESOLVE_TICKS);
+
+        assertEquals(Player.INITIAL_LIVES - 1, player(2).getLives(), "ledakan bomb P1 melukai P2");
+        assertEquals(Player.INITIAL_LIVES - 1, player(1).getLives(), "dan juga pemasangnya sendiri");
+    }
+
+    @Test
+    void chainReactionReleasesEachOwnersBombSlot() {
+        disableEnemies();
+        Player p1 = player(1);
+        Player p2 = player(2);
+        selectRemote(p2);
+        assertTrue(p2.placeBomb(context));
+        assertTrue(p1.placeBomb(context));
+
+        Sim.step(context, BOMB_RESOLVE_TICKS);
+
+        assertTrue(context.getBombs().stream().noneMatch(Bomb::isActive), "Remote Bomb P2 ikut meledak berantai");
+        assertEquals(0, p1.getActiveBombs());
+        assertEquals(0, p2.getActiveBombs());
+    }
+
+    @Test
+    void remoteBombOfKnockedOutPlayerCanStillBeCleared() {
+        disableEnemies();
+        Player p1 = player(1);
+        Player p2 = player(2);
+        selectRemote(p2);
+        assertTrue(p2.placeBomb(context));
+        knockOut(p2);
+
+        assertFalse(p2.detonate(context), "pemain yang sudah habis nyawanya tidak bisa meledakkan bomb");
+
+        // P1 tetap bisa membersihkan bomb itu lewat ledakan berantai, jadi jalan tidak buntu
+        assertTrue(p1.placeBomb(context));
+        Sim.step(context, BOMB_RESOLVE_TICKS);
+        assertTrue(context.getBombs().stream().noneMatch(Bomb::isActive));
+    }
+
+    private void disableEnemies() {
+        context.getEnemies().forEach(enemy -> enemy.setActive(false));
+    }
+
+    private static void selectRemote(Player player) {
+        player.unlockRemote();
+        while (player.getSelectedBombType() != BombType.REMOTE) {
+            player.switchBombType();
+        }
     }
 
     /** Arah dari {@code player} menuju lantai kosong yang tidak ditempati player lain. */

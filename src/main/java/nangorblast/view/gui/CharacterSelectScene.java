@@ -38,6 +38,9 @@ final class CharacterSelectScene implements RetroCanvas.Scene, KeyHandler {
     private final SoundPlayer audio;
     private Consumer<PlayerCharacter> onDone = c -> { };
     private boolean secretUnlocked;
+    /** B04 - Pemain yang sedang memilih (1 atau 2) dan apakah sedang mode co-op. */
+    private int playerId = 1;
+    private boolean coop;
     private int selected;
     private boolean locked;
     private String message;
@@ -48,10 +51,14 @@ final class CharacterSelectScene implements RetroCanvas.Scene, KeyHandler {
 
     /**
      * @param secretUnlocked BX5 - true jika Konami Code sudah ditemukan
+     * @param playerId       B04 - pemain yang memilih (1 atau 2)
+     * @param coop           B04 - true pada mode 2 pemain; layar menampilkan label PLAYER 1/2
      * @param onDone         menerima karakter pilihan, atau null jika pemain menekan ESC
      */
-    KeyHandler prepare(boolean secretUnlocked, Consumer<PlayerCharacter> onDone) {
+    KeyHandler prepare(boolean secretUnlocked, int playerId, boolean coop, Consumer<PlayerCharacter> onDone) {
         this.secretUnlocked = secretUnlocked;
+        this.playerId = playerId;
+        this.coop = coop;
         this.onDone = onDone;
         this.selected = 0;
         this.locked = false;
@@ -121,6 +128,10 @@ final class CharacterSelectScene implements RetroCanvas.Scene, KeyHandler {
     public void draw(Pixels p, long time) {
         p.fill(0, 0, p.width(), p.height(), Palette.BLACK);
         p.textCentered("PILIH KARAKTER", 12, Palette.YELLOW, 2);
+        if (coop) {
+            // B04 - tandai giliran siapa, dengan warna yang sama seperti di How to Play dan HUD
+            p.textCentered("PLAYER " + playerId, 31, playerId == 2 ? Palette.RED : Palette.LIGHT_BLUE, 1);
+        }
 
         int total = ALL.size() * CARD_W + (ALL.size() - 1) * CARD_GAP;
         int x = (p.width() - total) / 2;
@@ -133,7 +144,9 @@ final class CharacterSelectScene implements RetroCanvas.Scene, KeyHandler {
         if (message != null) {
             p.textCentered(message, 196, Palette.RED, 1);
         }
-        p.textCentered("KIRI/KANAN PILIH   ENTER MULAI", 214, Palette.GRAY, 1);
+        // B04 - setelah Player 1 memilih, giliran Player 2, jadi Enter belum langsung mulai
+        String next = coop && playerId == 1 ? "ENTER LANJUT" : "ENTER MULAI";
+        p.textCentered("KIRI/KANAN PILIH   " + next, 214, Palette.GRAY, 1);
         p.textCentered("ESC KEMBALI", 225, Palette.GRAY, 1);
     }
 
@@ -152,7 +165,9 @@ final class CharacterSelectScene implements RetroCanvas.Scene, KeyHandler {
         }
         // karakter yang sedang dipilih sedikit melompat-lompat
         int bob = active && time / 250 % 2 == 0 ? -1 : 0;
-        Sprites.character(p, spriteX, spriteY + bob, character, Sprites.suitOf(character),
+        // B04 - Player 2 selalu berbaju merah, sama seperti di dalam permainan
+        int suit = coop && playerId == 2 ? Palette.RED : Sprites.suitOf(character);
+        Sprites.character(p, spriteX, spriteY + bob, character, suit,
                 Direction.DOWN, false, time);
     }
 

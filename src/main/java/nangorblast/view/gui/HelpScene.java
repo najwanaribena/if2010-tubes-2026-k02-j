@@ -16,7 +16,7 @@ final class HelpScene implements RetroCanvas.Scene {
         {"TENDANG", "JALAN KE BOMB", ""},
         {"PASANG BOMB", "SPACE/B", "ENTER"},
         {"GANTI BOMB", "E", "R-SHIFT"},
-        {"REMOTE", "Q", "R-CTRL"},
+        {"REMOTE", "Q", "R-CTRL/."},
         {"PAUSE", "P/ESC", ""},
         {"SUARA", "M", ""},
     };

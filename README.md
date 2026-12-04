@@ -43,13 +43,14 @@ make run
 | Kick bomb | Walk into it | Walk into it |
 | Place bomb | Space / B | Enter |
 | Switch bomb type | E | Right Shift |
-| Detonate Remote Bomb | Q | Right Ctrl |
+| Detonate Remote Bomb | Q | Right Ctrl / . |
 | Pause | P / Esc | P / Esc |
 | Mute / unmute | M | M |
 
-Mode co-op (B04): kedua pemain bermain di map yang sama, nyawa dan Power-Up dihitung per pemain,
-sedangkan skor dan timer dipakai bersama. Permainan menang jika Boss sudah dikalahkan dan minimal
-satu pemain yang masih hidup mencapai pintu keluar.
+Untuk bermain berdua (B04), pilih START GAME lalu 2 PLAYER, kemudian Player 1 dan Player 2 memilih
+karakter masing-masing. Kedua pemain bermain di map yang sama, nyawa dan Power-Up dihitung per pemain,
+sedangkan skor dan timer dipakai bersama. Ledakan bomb juga melukai teman. Permainan menang jika Boss
+sudah dikalahkan dan minimal satu pemain yang masih hidup mencapai pintu keluar.
 
 ## Pembagian Tugas
 

@@ -52,6 +52,9 @@ public class GameInitializer {
      */
     private int playerCount = 1;
 
+    /** B04 &amp; BX3 - Karakter Player 2 di mode co-op, dipilih setelah Player 1. */
+    private PlayerCharacter secondCharacter = PlayerCharacter.defaultCharacter();
+
     public GameInitializer(int initialTimerSeconds) {
         this(new EntityFactory(), initialTimerSeconds);
     }
@@ -91,12 +94,12 @@ public class GameInitializer {
         MapValidator.validate(map);
         EntityFactory.Entities entities = factory.createAll(map);
         requireOneEnemyPerSpawn(map, entities);
-        // BX3 - karakter pilihan hanya untuk Player 1; Player 2 (B04) memakai karakter standar.
+        // BX3 - karakter pilihan Player 1; karakter Player 2 (B04) dipasang di addSecondPlayer
         entities.players().stream()
                 .filter(player -> player.getId() == 1)
                 .forEach(player -> player.setCharacter(character));
         if (playerCount == 2) {
-            addSecondPlayer(map, entities.players());
+            addSecondPlayer(map, entities.players(), secondCharacter);
         }
 
         context.write(() -> {
@@ -124,6 +127,15 @@ public class GameInitializer {
 
     public PlayerCharacter getCharacter() {
         return character;
+    }
+
+    /** B04 &amp; BX3 - Mengatur karakter Player 2 untuk inisialisasi berikutnya (dan restart). */
+    public void setSecondCharacter(PlayerCharacter character) {
+        this.secondCharacter = character == null ? PlayerCharacter.defaultCharacter() : character;
+    }
+
+    public PlayerCharacter getSecondCharacter() {
+        return secondCharacter;
     }
     
     /**
@@ -153,13 +165,15 @@ public class GameInitializer {
      * B04 - Map hanya punya satu simbol 'P' (aturan F00.3), jadi Player 2 ditempatkan pada
      * lantai kosong terdekat dari spawn Player 1. Respawn Player 2 nanti kembali ke titik ini.
      */
-    private static void addSecondPlayer(GameMap map, List<Player> players) throws InvalidMapException {
+    private static void addSecondPlayer(GameMap map, List<Player> players, PlayerCharacter character)
+            throws InvalidMapException {
         Player first = players.get(0);
         Position spawn = findSecondSpawn(map, first.getSpawnPosition())
                 .orElseThrow(() -> new InvalidMapException(
                         "Tidak ada lantai kosong di dekat spawn Player 1 untuk Player 2"));
         Player second = new Player(2, spawn);
         second.setTicksPerSecond(first.getTicksPerSecond());
+        second.setCharacter(character);
         players.add(second);
     }
 

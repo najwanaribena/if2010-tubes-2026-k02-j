@@ -42,6 +42,8 @@ class KeyBindingsTest {
                 bindings.lookup(KeyEvent.VK_SHIFT, KeyEvent.KEY_LOCATION_RIGHT).orElseThrow());
         assertEquals(new PlayerCommand(2, Command.DETONATE),
                 bindings.lookup(KeyEvent.VK_CONTROL, KeyEvent.KEY_LOCATION_RIGHT).orElseThrow());
+        // cadangan untuk laptop tanpa Ctrl kanan
+        assertEquals(new PlayerCommand(2, Command.DETONATE), bindings.lookup(KeyEvent.VK_PERIOD).orElseThrow());
     }
 
     @Test
