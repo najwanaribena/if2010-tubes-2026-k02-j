@@ -7,7 +7,7 @@ import nangorblast.view.BoardSnapshot.Item;
 import nangorblast.view.BoardSnapshot.Terrain;
 import nangorblast.view.audio.SoundPlayer;
 
-/** F09.1.2 - Petunjuk permainan: tujuan, kontrol, dan arti tile. */
+/** F09.1.2 - Petunjuk permainan dalam tiga halaman: kontrol, isi map, dan Power-Up bonus (BX1). */
 final class HelpScene implements RetroCanvas.Scene {
 
     /** Kolom: aksi, tombol Player 1, tombol Player 2 (B04). Kosong berarti tombol bersama. */
@@ -21,9 +21,9 @@ final class HelpScene implements RetroCanvas.Scene {
         {"SUARA", "M", ""},
     };
 
-    private static final int ACTION_X = 16;
-    private static final int P1_X = 88;
-    private static final int P2_X = 136;
+    private static final int ACTION_X = 36;
+    private static final int P1_X = 108;
+    private static final int P2_X = 156;
 
     private interface Icon {
         void draw(Pixels p, int x, int y);
@@ -52,11 +52,10 @@ final class HelpScene implements RetroCanvas.Scene {
             new Entry("PUMPED", (p, x, y) -> Sprites.item(p, Item.BOMB_PUMPED, x, y, 0)),
             new Entry("REMOTE", (p, x, y) -> Sprites.item(p, Item.BOMB_REMOTE, x, y, 0)));
 
-    private static final int LINE = 10;
-    private static final int ROW = 18;
-    private static final int BOMB_ROW = 16;
+    private static final int LINE = 14;
+    private static final int ROW = 22;
 
-    /** BX1 - Halaman kedua: penjelasan Power-Up tambahan. Ikon, nama, lalu 1-2 baris penjelasan. */
+    /** BX1 - Penjelasan Power-Up tambahan. Ikon, nama, lalu 1-2 baris penjelasan. */
     private record BonusEntry(Item item, String name, String line1, String line2) {
     }
 
@@ -72,73 +71,87 @@ final class HelpScene implements RetroCanvas.Scene {
 
     private static final int BONUS_ROW = 34;
 
+    /** Halaman: 0 kontrol, 1 isi map, 2 Power-Up bonus (BX1). */
+    private static final int PAGE_COUNT = 3;
+
     private Runnable onBack = () -> { };
-    private final Menu menu;
-    private final Menu bonusMenu;
-    private boolean bonusPage;
+    private final List<Menu> menus;
+    private int page;
 
     /** Meneruskan tombol ke menu halaman yang sedang tampil. */
     private final KeyHandler pageHandler = (e, repeat) -> currentMenu().keyPressed(e, repeat);
 
     HelpScene(SoundPlayer audio) {
-        // Halaman 1: pilih POWER-UP BONUS untuk lanjut, Esc kembali ke menu utama.
-        menu = new Menu(List.of("POWER-UP BONUS"), index -> showBonusPage(), () -> onBack.run(),
-                text -> { }, audio);
-        // Halaman 2: KEMBALI ke menu utama, Esc kembali ke halaman 1.
-        bonusMenu = new Menu(List.of("KEMBALI"), index -> onBack.run(), this::showMainPage,
-                text -> { }, audio);
+        // Enter lanjut ke halaman berikutnya; Esc mundur satu halaman (dari halaman 1 ke menu utama).
+        menus = List.of(
+                new Menu(List.of("LANJUT"), index -> showPage(1), () -> onBack.run(), text -> { }, audio),
+                new Menu(List.of("LANJUT"), index -> showPage(2), () -> showPage(0), text -> { }, audio),
+                new Menu(List.of("SELESAI"), index -> onBack.run(), () -> showPage(1), text -> { }, audio));
     }
 
     KeyHandler prepare(Runnable onBack) {
         this.onBack = onBack;
-        showMainPage();
+        showPage(0);
         return pageHandler;
     }
 
     private Menu currentMenu() {
-        return bonusPage ? bonusMenu : menu;
+        return menus.get(page);
     }
 
-    private void showMainPage() {
-        bonusPage = false;
-        menu.reset();
-    }
-
-    private void showBonusPage() {
-        bonusPage = true;
-        bonusMenu.reset();
+    private void showPage(int index) {
+        page = index;
+        menus.get(page).reset();
     }
 
     @Override
     public void draw(Pixels p, long time) {
         p.fill(0, 0, p.width(), p.height(), Palette.BLACK);
-        if (bonusPage) {
-            drawBonusPage(p);
-            return;
+        switch (page) {
+            case 0 -> drawControlsPage(p);
+            case 1 -> drawMapPage(p);
+            default -> drawBonusPage(p);
         }
+        menus.get(page).draw(p, 210);
+        p.textCentered((page + 1) + "/" + PAGE_COUNT + "   ESC KEMBALI", 226, Palette.GRAY, 1);
+    }
+
+    /** Halaman 1: tujuan permainan dan tombol Player 1 dan Player 2. */
+    private void drawControlsPage(Pixels p) {
         p.textCentered("HOW TO PLAY", 8, Palette.YELLOW, 2);
+        p.textCentered("KALAHKAN SEMUA MUSUH DAN DRACO,", 36, Palette.WHITE, 1);
+        p.textCentered("LALU MASUK PINTU KELUAR.", 36 + 11, Palette.WHITE, 1);
 
-        p.text("KALAHKAN SEMUA MUSUH DAN DRACO,", 16, 34, Palette.WHITE);
-        p.text("LALU MASUK PINTU KELUAR.", 16, 34 + LINE, Palette.WHITE);
-
-        p.text("P1", P1_X, 54, Palette.LIGHT_BLUE);
-        p.text("P2", P2_X, 54, Palette.RED);
-        int y = 64;
+        p.text("P1", P1_X, 72, Palette.LIGHT_BLUE);
+        p.text("P2", P2_X, 72, Palette.RED);
+        int y = 86;
         for (String[] control : CONTROLS) {
             p.text(control[0], ACTION_X, y, Palette.WHITE);
             p.text(control[1], P1_X, y, Palette.YELLOW);
             p.text(control[2], P2_X, y, Palette.YELLOW);
             y += LINE;
         }
-        drawBombTypes(p, 193, 63);
-
-        drawColumn(p, LEFT, 16, 134);
-        drawColumn(p, RIGHT, 134, 134);
-
-        menu.draw(p, 224);
     }
 
-    /** BX1 - Halaman Power-Up tambahan. */
+    /** Halaman 2: jenis bomb, isi map, dan Power-Up dasar. */
+    private void drawMapPage(Pixels p) {
+        p.textCentered("ISI MAP", 8, Palette.YELLOW, 2);
+
+        p.text("JENIS BOMB", 16, 34, Palette.GRAY);
+        int x = 16;
+        for (Entry entry : BOMB_TYPES) {
+            entry.icon().draw(p, x, 46);
+            p.text(entry.label(), x + 20, 52, Palette.WHITE);
+            x += 82;
+        }
+
+        p.text("DI MAP", 16, 78, Palette.GRAY);
+        p.text("POWER-UP", 134, 78, Palette.GRAY);
+        drawColumn(p, LEFT, 16, 90);
+        drawColumn(p, RIGHT, 134, 90);
+    }
+
+    /** Halaman 3 (BX1): Power-Up tambahan. */
     private void drawBonusPage(Pixels p) {
         p.textCentered("POWER-UP BONUS", 8, Palette.YELLOW, 2);
         int y = 40;
@@ -149,7 +162,6 @@ final class HelpScene implements RetroCanvas.Scene {
             p.text(entry.line2(), 40, y + 20, Palette.WHITE);
             y += BONUS_ROW;
         }
-        bonusMenu.draw(p, 224);
     }
 
     private static void drawColumn(Pixels p, List<Entry> entries, int x, int y) {
@@ -157,15 +169,6 @@ final class HelpScene implements RetroCanvas.Scene {
             entry.icon().draw(p, x, y);
             p.text(entry.label(), x + 22, y + 5, Palette.WHITE);
             y += ROW;
-        }
-    }
-
-    /** Daftar jenis bomb di samping daftar kontrol, lebih rapat dari legenda utama. */
-    private static void drawBombTypes(Pixels p, int x, int y) {
-        for (Entry entry : BOMB_TYPES) {
-            entry.icon().draw(p, x, y);
-            p.text(entry.label(), x + 18, y + 6, Palette.WHITE);
-            y += BOMB_ROW;
         }
     }
 }
