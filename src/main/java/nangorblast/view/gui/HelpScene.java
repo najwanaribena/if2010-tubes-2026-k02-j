@@ -56,22 +56,66 @@ final class HelpScene implements RetroCanvas.Scene {
     private static final int ROW = 18;
     private static final int BOMB_ROW = 16;
 
+    /** BX1 - Halaman kedua: penjelasan Power-Up tambahan. Ikon, nama, lalu 1-2 baris penjelasan. */
+    private record BonusEntry(Item item, String name, String line1, String line2) {
+    }
+
+    private static final List<BonusEntry> BONUS = List.of(
+            new BonusEntry(Item.SHIELD, "SHIELD",
+                    "TAHAN 1X DAMAGE, LALU HILANG.", "BINGKAI CYAN = SHIELD AKTIF."),
+            new BonusEntry(Item.PIERCE_BOMB, "PIERCE BOMB",
+                    "LV1: API MENEMBUS BLOCK.", "LV2: API SAMPAI UJUNG MAP."),
+            new BonusEntry(Item.DOUBLE_BOMB, "DOUBLE BOMB",
+                    "PASANG 2 BOMB: DI KAKI DAN", "DI DEPAN, PAKAI 2 SLOT."),
+            new BonusEntry(Item.DIAGONAL_BLAST, "DIAGONAL BLAST",
+                    "LEDAKAN MENYEBAR 8 ARAH.", ""));
+
+    private static final int BONUS_ROW = 34;
+
     private Runnable onBack = () -> { };
     private final Menu menu;
+    private final Menu bonusMenu;
+    private boolean bonusPage;
+
+    /** Meneruskan tombol ke menu halaman yang sedang tampil. */
+    private final KeyHandler pageHandler = (e, repeat) -> currentMenu().keyPressed(e, repeat);
 
     HelpScene(SoundPlayer audio) {
-        menu = new Menu(List.of("KEMBALI"), index -> onBack.run(), () -> onBack.run(), text -> { }, audio);
+        // Halaman 1: pilih POWER-UP BONUS untuk lanjut, Esc kembali ke menu utama.
+        menu = new Menu(List.of("POWER-UP BONUS"), index -> showBonusPage(), () -> onBack.run(),
+                text -> { }, audio);
+        // Halaman 2: KEMBALI ke menu utama, Esc kembali ke halaman 1.
+        bonusMenu = new Menu(List.of("KEMBALI"), index -> onBack.run(), this::showMainPage,
+                text -> { }, audio);
     }
 
     KeyHandler prepare(Runnable onBack) {
         this.onBack = onBack;
+        showMainPage();
+        return pageHandler;
+    }
+
+    private Menu currentMenu() {
+        return bonusPage ? bonusMenu : menu;
+    }
+
+    private void showMainPage() {
+        bonusPage = false;
         menu.reset();
-        return menu;
+    }
+
+    private void showBonusPage() {
+        bonusPage = true;
+        bonusMenu.reset();
     }
 
     @Override
     public void draw(Pixels p, long time) {
         p.fill(0, 0, p.width(), p.height(), Palette.BLACK);
+        if (bonusPage) {
+            drawBonusPage(p);
+            return;
+        }
         p.textCentered("HOW TO PLAY", 8, Palette.YELLOW, 2);
 
         p.text("KALAHKAN SEMUA MUSUH DAN DRACO,", 16, 34, Palette.WHITE);
@@ -92,6 +136,20 @@ final class HelpScene implements RetroCanvas.Scene {
         drawColumn(p, RIGHT, 134, 134);
 
         menu.draw(p, 224);
+    }
+
+    /** BX1 - Halaman Power-Up tambahan. */
+    private void drawBonusPage(Pixels p) {
+        p.textCentered("POWER-UP BONUS", 8, Palette.YELLOW, 2);
+        int y = 40;
+        for (BonusEntry entry : BONUS) {
+            Sprites.item(p, entry.item(), 16, y, 0);
+            p.text(entry.name(), 40, y, Palette.YELLOW);
+            p.text(entry.line1(), 40, y + 10, Palette.WHITE);
+            p.text(entry.line2(), 40, y + 20, Palette.WHITE);
+            y += BONUS_ROW;
+        }
+        bonusMenu.draw(p, 224);
     }
 
     private static void drawColumn(Pixels p, List<Entry> entries, int x, int y) {

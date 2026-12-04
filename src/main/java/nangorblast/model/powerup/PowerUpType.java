@@ -6,5 +6,13 @@ public enum PowerUpType {
     FIRE_UP,
     SPEED_UP,
     REMOTE_DETONATOR,
-    HEART
+    HEART,
+    /** BX1 - Menahan satu kali damage. */
+    SHIELD,
+    /** BX1 - Ledakan menembus block (level 1), lalu sampai ujung map (level 2). */
+    PIERCE_BOMB,
+    /** BX1 - Satu tombol memasang dua bomb: di bawah kaki dan satu tile di depan. */
+    DOUBLE_BOMB,
+    /** BX1 - Ledakan juga menyebar ke empat arah diagonal. */
+    DIAGONAL_BLAST
 }

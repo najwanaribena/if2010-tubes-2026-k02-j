@@ -57,6 +57,10 @@ public abstract class PowerUp extends Entity {
             case SPEED_UP -> new SpeedUp(position);
             case REMOTE_DETONATOR -> new RemoteDetonator(position);
             case HEART -> new Heart(position);
+            case SHIELD -> new Shield(position);
+            case PIERCE_BOMB -> new PierceBomb(position);
+            case DOUBLE_BOMB -> new DoubleBomb(position);
+            case DIAGONAL_BLAST -> new DiagonalBlast(position);
         };
     }
 

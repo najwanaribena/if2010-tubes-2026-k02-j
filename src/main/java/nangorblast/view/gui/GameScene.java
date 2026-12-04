@@ -178,6 +178,11 @@ final class GameScene implements RetroCanvas.Scene {
         Sprites.actor(p, actor, BOARD_X + x * Sprites.TILE, BOARD_Y + y * Sprites.TILE,
                 player == null ? null : player.facing(), player != null && player.invulnerable(),
                 player == null ? null : player.character(), time);
+        // BX1 Shield: bingkai cyan di sekeliling player yang sedang memegang Shield.
+        if (player != null && player.shielded()) {
+            p.frame(BOARD_X + x * Sprites.TILE, BOARD_Y + y * Sprites.TILE,
+                    Sprites.TILE, Sprites.TILE, Palette.CYAN);
+        }
     }
 
     private static Item itemOf(BombType type) {
