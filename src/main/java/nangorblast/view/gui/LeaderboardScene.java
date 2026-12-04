@@ -109,8 +109,6 @@ final class LeaderboardScene implements RetroCanvas.Scene {
             } else {
                 p.textCentered("SKOR ANDA BELUM MASUK TOP " + LeaderboardStore.MAX_ENTRIES, 26, Palette.LIGHT_GRAY, 1);
             }
-        } else {
-            p.textCentered("TOP " + LeaderboardStore.MAX_ENTRIES + " SKOR 1 PLAYER DI MAP DEFAULT", 26, Palette.GRAY, 1);
         }
 
         p.text("#", 18, 39, Palette.GRAY);
@@ -121,8 +119,7 @@ final class LeaderboardScene implements RetroCanvas.Scene {
         p.fill(12, 49, 232, 1, Palette.DARK_GRAY);
 
         if (entries.isEmpty()) {
-            p.textCentered("BELUM ADA SKOR TERSIMPAN", 108, Palette.WHITE, 1);
-            p.textCentered("MAIN 1 PLAYER DI MAP DEFAULT", 124, Palette.GRAY, 1);
+            p.textCentered("BELUM ADA SKOR", 112, Palette.GRAY, 1);
         } else {
             int max = Math.min(LeaderboardStore.MAX_ENTRIES, entries.size());
             for (int i = 0; i < max; i++) {
