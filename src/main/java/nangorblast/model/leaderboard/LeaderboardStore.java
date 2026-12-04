@@ -12,11 +12,13 @@ import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import nangorblast.model.game.Difficulty;
+
 /**
  * BX4 - Penyimpanan skor tertinggi mode 1 player yang bertahan lintas sesi.
  *
  * <p>Disimpan sebagai file teks di {@code data/leaderboard.txt} (satu entri per baris dengan
- * format {@code NAMA|SKOR|WIN/LOSE}). Menyimpan maksimal {@value #MAX_ENTRIES} skor tertinggi.
+ * format {@code NAMA|SKOR|WIN/LOSE|KESULITAN}; baris lama tanpa kesulitan dibaca sebagai NORMAL). Menyimpan maksimal {@value #MAX_ENTRIES} skor tertinggi.
  * File yang hilang atau baris rusak diabaikan dengan aman supaya game tetap bisa dimainkan.
  *
  * <p>Thread-safe.
@@ -71,9 +73,18 @@ public final class LeaderboardStore {
      * @return peringkat 1-based ({@code 1..MAX_ENTRIES}) jika masuk daftar, atau {@code -1} jika tidak masuk
      */
     public synchronized int record(String rawPlayerName, int score, boolean win) {
+        return record(rawPlayerName, score, win, Difficulty.defaultDifficulty());
+    }
+
+    /**
+     * Mencatat hasil permainan baru beserta tingkat kesulitannya (BX2).
+     *
+     * @return peringkat 1-based ({@code 1..MAX_ENTRIES}) jika masuk daftar, atau {@code -1} jika tidak masuk
+     */
+    public synchronized int record(String rawPlayerName, int score, boolean win, Difficulty difficulty) {
         String name = normalizeName(rawPlayerName);
         int safeScore = Math.max(0, score);
-        LeaderboardEntry entry = new LeaderboardEntry(name, safeScore, win);
+        LeaderboardEntry entry = new LeaderboardEntry(name, safeScore, win, difficulty);
 
         entries.add(entry);
         sortAndTrim();
@@ -86,8 +97,8 @@ public final class LeaderboardStore {
                 break;
             }
         }
-        log.info("Skor dicatat ke leaderboard: {} ({}, {}) -> peringkat {}",
-                name, safeScore, win ? "WIN" : "LOSE", rank);
+        log.info("Skor dicatat ke leaderboard: {} ({}, {}, {}) -> peringkat {}",
+                name, safeScore, win ? "WIN" : "LOSE", entry.difficulty(), rank);
         return rank;
     }
 
@@ -153,7 +164,8 @@ public final class LeaderboardStore {
             }
             List<String> lines = new ArrayList<>(entries.size());
             for (LeaderboardEntry entry : entries) {
-                lines.add(entry.playerName() + SEPARATOR + entry.score() + SEPARATOR + (entry.win() ? "WIN" : "LOSE"));
+                lines.add(entry.playerName() + SEPARATOR + entry.score() + SEPARATOR
+                        + (entry.win() ? "WIN" : "LOSE") + SEPARATOR + entry.difficulty().name());
             }
             Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
             Files.write(tmp, lines, StandardCharsets.UTF_8);
@@ -186,6 +198,15 @@ public final class LeaderboardStore {
             return null;
         }
         boolean win = parts.length >= 3 && "WIN".equalsIgnoreCase(parts[2].trim());
-        return new LeaderboardEntry(name, score, win);
+        Difficulty difficulty = parts.length >= 4 ? parseDifficulty(parts[3]) : Difficulty.defaultDifficulty();
+        return new LeaderboardEntry(name, score, win, difficulty);
+    }
+
+    private static Difficulty parseDifficulty(String text) {
+        try {
+            return Difficulty.valueOf(text.trim().toUpperCase());
+        } catch (IllegalArgumentException e) {
+            return Difficulty.defaultDifficulty();
+        }
     }
 }

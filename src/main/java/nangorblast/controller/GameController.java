@@ -54,6 +54,8 @@ public class GameController {
     private final RandomMapGenerator randomMapGenerator;
     private final LeaderboardStore leaderboard;
     private String currentPlayerName = "";
+    /** BX4 - Hanya permainan di map default yang masuk leaderboard, supaya skornya sebanding. */
+    private boolean playingDefaultMap;
 
     public GameController(GameConfig config, UserInterface ui) {
         this(config, ui, AchievementStore.load(AchievementStore.DEFAULT_PATH));
@@ -200,6 +202,7 @@ public class GameController {
         initializer.setPlayerCount(mode.playerCount());
         initializer.setDifficulty(difficulty);
         initializer.setSecondCharacter(secondCharacter);
+        playingDefaultMap = choice instanceof MapChoice.Default;
         try {
             GameMap map = resolveMap(choice);
             initializer.initialize(context, map);
@@ -260,6 +263,7 @@ public class GameController {
     /**
      * F09.4 &amp; BX4 - Permainan berakhir: beri bonus jika menang, tampilkan skor akhir, lalu
      * di mode 1 player minta nama untuk disimpan ke leaderboard dan tampilkan hasilnya.
+     * Co-op, map custom/random, dan skor 0 tidak dicatat.
      */
     private void finishGame(GameState result) {
         if (result == GameState.WIN) {
@@ -274,7 +278,7 @@ public class GameController {
         view.showGameOver(result, finalScore);
 
         int activePlayerCount = context.read(() -> context.getPlayers().size());
-        if (config.playerCount() != 1 || activePlayerCount != 1) {
+        if (config.playerCount() != 1 || activePlayerCount != 1 || !playingDefaultMap || finalScore <= 0) {
             return;
         }
         String enteredName = view.showPlayerNameInput(currentPlayerName);
@@ -284,8 +288,9 @@ public class GameController {
         String normalizedName = LeaderboardStore.normalizeName(enteredName);
         currentPlayerName = normalizedName;
         boolean win = result == GameState.WIN;
-        int rank = leaderboard.record(normalizedName, finalScore, win);
-        LeaderboardEntry currentRun = new LeaderboardEntry(normalizedName, Math.max(0, finalScore), win);
+        Difficulty difficulty = context.read(context::getDifficulty);
+        int rank = leaderboard.record(normalizedName, finalScore, win, difficulty);
+        LeaderboardEntry currentRun = new LeaderboardEntry(normalizedName, finalScore, win, difficulty);
         view.showPostMatchLeaderboard(leaderboard.topEntries(), currentRun, rank);
     }
 

@@ -13,6 +13,8 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import nangorblast.model.game.Difficulty;
+
 /** Pengujian unit untuk BX4 - {@link LeaderboardStore}. */
 class LeaderboardStoreTest {
 
@@ -87,6 +89,20 @@ class LeaderboardStoreTest {
         assertTrue(store.topEntries().get(0).win());
         assertEquals("JENN", store.topEntries().get(1).playerName());
         assertFalse(store.topEntries().get(1).win());
+    }
+
+    @Test
+    void storesDifficultyAndReadsOldLinesAsNormal(@TempDir Path dir) throws IOException {
+        Path file = dir.resolve("leaderboard.txt");
+        Files.write(file, List.of("LAMA|300|WIN", "ANEH|200|LOSE|SUPER"), StandardCharsets.UTF_8);
+
+        LeaderboardStore store = LeaderboardStore.load(file);
+        store.record("Arya", 900, true, Difficulty.HARD);
+
+        List<LeaderboardEntry> top = LeaderboardStore.load(file).topEntries();
+        assertEquals(new LeaderboardEntry("ARYA", 900, true, Difficulty.HARD), top.get(0));
+        assertEquals(Difficulty.NORMAL, top.get(1).difficulty());
+        assertEquals(Difficulty.NORMAL, top.get(2).difficulty());
     }
 
     @Test
