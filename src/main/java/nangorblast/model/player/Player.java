@@ -71,6 +71,8 @@ public class Player extends Entity implements Damageable {
     public static final int INITIAL_BLAST_RANGE = 1;
     /** Batas maksimum jarak ledakan bomb, dihitung dalam tile. */
     public static final int MAX_BLAST_RANGE = 5;
+    /** BX1 - Level Pierce Bomb maksimum (1 = tembus block, 2 = sampai ujung map). */
+    public static final int MAX_PIERCE_LEVEL = 2;
     /**
      * Kecepatan awal Player standar (karakter DEEPER), sebagai pengali dari
      * {@link #BASE_MOVE_SECONDS}. Karakter lain (BX3) bisa punya kecepatan awal berbeda.
@@ -160,6 +162,16 @@ public class Player extends Entity implements Damageable {
     /** Menandakan apakah Player sudah mendapatkan Remote Detonator. */
     private boolean remoteUnlocked;
 
+    // ---- BX1 - Power-Up tambahan ----
+    /** Shield aktif: damage berikutnya ditahan dan Shield hilang. */
+    private boolean shield;
+    /** Level Pierce Bomb: 0 (tidak ada), 1 (tembus block), 2 (sampai ujung map). */
+    private int pierceLevel;
+    /** Double Bomb: satu tombol memasang dua bomb. */
+    private boolean doubleBomb;
+    /** Diagonal Blast: ledakan juga menyebar ke empat arah diagonal. */
+    private boolean diagonalBlast;
+
     /**
      * Jenis bomb yang akan dipasang berikutnya.
      * Player dapat menggantinya melalui switchBombType().
@@ -227,6 +239,10 @@ public class Player extends Entity implements Damageable {
         nextMoveTick = 0L;
         hasMoved = false;
         remoteUnlocked = false;
+        shield = false;
+        pierceLevel = 0;
+        doubleBomb = false;
+        diagonalBlast = false;
         // F02.3 poin 1: Normal Bomb adalah jenis bomb default saat permainan dimulai.
         selectedBombType = BombType.NORMAL;
         lastContext = null;
@@ -463,27 +479,48 @@ public class Player extends Entity implements Damageable {
             return false;
         }
 
-        Position here = getPosition();
-        GameMap map = context.getCurrentMap();
-
-        // Memastikan map tersedia dan posisi Player berada di dalam map.
-        if (map == null || !map.isInside(here)) {
+        // Bomb pertama selalu di posisi Player saat ini.
+        if (!placeBombAt(getPosition(), context)) {
             return false;
         }
 
-        // Memeriksa apakah posisi Player ditempati block aktif.
+        // BX1 Double Bomb: bomb kedua di tile depan (arah hadap), jika masih ada slot
+        // kapasitas dan tile itu kosong. Kalau tidak bisa, cukup bomb pertama saja.
+        if (doubleBomb && activeBombs < bombCapacity) {
+            Position front = getPosition().move(direction);
+            if (isFreeForSecondBomb(front, context)) {
+                placeBombAt(front, context);
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Membuat bomb dengan jenis yang sedang dipilih pada tile {@code tile}.
+     *
+     * @return true jika bomb berhasil dipasang
+     */
+    private boolean placeBombAt(Position tile, GameContext context) {
+        GameMap map = context.getCurrentMap();
+
+        // Memastikan map tersedia dan posisi berada di dalam map.
+        if (map == null || !map.isInside(tile)) {
+            return false;
+        }
+
+        // Memeriksa apakah tile ditempati block aktif.
         boolean occupiedByBlock = context.getBlocks().stream()
                 .anyMatch(block -> block.isActive()
                         && block.blocksMovement()
-                        && block.getPosition().equals(here));
+                        && block.getPosition().equals(tile));
 
         // Memeriksa apakah sudah ada bomb aktif pada posisi yang sama.
         boolean occupiedByBomb = context.getBombs().stream()
                 .anyMatch(bomb -> bomb.isActive()
-                        && bomb.getPosition().equals(here));
+                        && bomb.getPosition().equals(tile));
 
-        if (!map.isTraversableWithBomb(here) || occupiedByBlock || occupiedByBomb) {
-            log.debug("Player {} gagal memasang bomb: tile {} tidak dapat ditempati", id, here);
+        if (!map.isTraversableWithBomb(tile) || occupiedByBlock || occupiedByBomb) {
+            log.debug("Player {} gagal memasang bomb: tile {} tidak dapat ditempati", id, tile);
             return false;
         }
 
@@ -494,16 +531,15 @@ public class Player extends Entity implements Damageable {
         int explosionTicks = ticks(EXPLOSION_SECONDS);
 
         // Membuat objek bomb sesuai jenis yang dipilih Player.
-        // Semua bomb ditempatkan pada posisi Player saat ini.
         Bomb bomb = switch (selectedBombType) {
             case NORMAL -> new NormalBomb(
-                    here, this, normalFuseTicks, explosionTicks
+                    tile, this, normalFuseTicks, explosionTicks
             );
             case PUMPED -> new PumpedBomb(
-                    here, this, pumpedFuseTicks, explosionTicks
+                    tile, this, pumpedFuseTicks, explosionTicks
             );
             case REMOTE -> new RemoteBomb(
-                    here, this, explosionTicks
+                    tile, this, explosionTicks
             );
         };
 
@@ -514,9 +550,21 @@ public class Player extends Entity implements Damageable {
         context.getEventBus().publish(new GameEvent.BombPlaced(bomb));
 
         log.info("Player {} memasang {} di {} ({}/{})",
-                id, selectedBombType, here, activeBombs, bombCapacity);
+                id, selectedBombType, tile, activeBombs, bombCapacity);
 
         return true;
+    }
+
+    /**
+     * BX1 Double Bomb - Bomb kedua tidak boleh ditaruh di atas player lain atau musuh,
+     * supaya tidak ada entity yang langsung terjebak di atas bomb.
+     */
+    private boolean isFreeForSecondBomb(Position tile, GameContext context) {
+        boolean occupiedByPlayer = context.getPlayers().stream()
+                .anyMatch(player -> player.isActive() && player.getPosition().equals(tile));
+        boolean occupiedByEnemy = context.getEnemies().stream()
+                .anyMatch(enemy -> enemy.isActive() && enemy.getPosition().equals(tile));
+        return !occupiedByPlayer && !occupiedByEnemy;
     }
 
     /**
@@ -650,6 +698,18 @@ public class Player extends Entity implements Damageable {
         }
 
         if (!isActive() || !isAlive() || isInvulnerable()) {
+            return false;
+        }
+
+        // BX1 Shield: damage ditahan, Shield hilang, dan Player kebal sebentar supaya
+        // sumber damage yang sama (misalnya musuh yang masih menempel) tidak langsung
+        // mengenai lagi. Nyawa dan posisi tidak berubah.
+        if (shield) {
+            shield = false;
+            long now = context == null ? 0L : context.getTickCount();
+            invulnerable = true;
+            invulnerableUntilTick = now + ticks(INVULNERABILITY_SECONDS);
+            log.info("Player {} menahan damage dengan Shield", id);
             return false;
         }
 
@@ -1003,5 +1063,55 @@ public class Player extends Entity implements Damageable {
             lives++;
             log.info("Player {} nyawa bertambah menjadi {}", id, lives);
         }
+    }
+
+    // ---- BX1 - Power-Up tambahan ----
+
+    /** BX1 Shield: memberi satu Shield. Shield tidak bisa ditumpuk. */
+    public void giveShield() {
+        if (!shield) {
+            shield = true;
+            log.info("Player {} mendapat Shield", id);
+        }
+    }
+
+    public boolean hasShield() {
+        return shield;
+    }
+
+    /** BX1 Pierce Bomb: menaikkan level pierce, maksimum {@link #MAX_PIERCE_LEVEL}. */
+    public void increasePierceLevel() {
+        if (pierceLevel < MAX_PIERCE_LEVEL) {
+            pierceLevel++;
+            log.info("Player {} Pierce Bomb level {}", id, pierceLevel);
+        }
+    }
+
+    public int getPierceLevel() {
+        return pierceLevel;
+    }
+
+    /** BX1 Double Bomb: membuka kemampuan memasang dua bomb sekaligus. */
+    public void unlockDoubleBomb() {
+        if (!doubleBomb) {
+            doubleBomb = true;
+            log.info("Player {} membuka Double Bomb", id);
+        }
+    }
+
+    public boolean hasDoubleBomb() {
+        return doubleBomb;
+    }
+
+    /** BX1 Diagonal Blast: ledakan bomb milik player menyebar ke delapan arah. */
+    public void unlockDiagonalBlast() {
+        if (!diagonalBlast) {
+            diagonalBlast = true;
+            log.info("Player {} membuka Diagonal Blast", id);
+        }
+    }
+
+    public boolean hasDiagonalBlast() {
+        return diagonalBlast;
     }
 }

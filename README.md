@@ -76,10 +76,24 @@ make run
 | B03 | Map Maker | Done |
 | B04 | Local Multiplayer | Done |
 | B05 | Design Pattern | Done |
-| BX1 | Extra Power-Up | Not started |
+| BX1 | Extra Power-Up | Done |
 | BX2 | Difficulty Level | Not started |
 | BX3 | Character Select | Done |
 | BX4 | Leaderboard | Done |
 | BX5 | Easter Egg | Done |
 | BX6 | Achievement | Done |
 | BX7 | Sound Effect | Done |
+
+### BX1 - Extra Power-Up
+
+Empat Power-Up tambahan ikut masuk ke drop acak 30% dari Destructible Block, bersama lima Power-Up wajib.
+Penjelasannya juga ada di halaman kedua How to Play (pilih **POWER-UP BONUS**).
+
+| Power-Up | Efek |
+|---|---|
+| Shield | Menahan 1 kali damage, lalu hilang. Player tidak kehilangan nyawa dan tidak respawn. Bingkai cyan menandakan Shield aktif. |
+| Pierce Bomb | Bisa diambil dua kali. Level 1: ledakan menembus block yang hancur dan terus menyebar sampai batas jangkauan. Level 2: ledakan menyebar sampai ujung map. Indestructible Block tetap menghentikan api, dan Reinforced Block tetap hanya hancur oleh Pumped Bomb. |
+| Double Bomb | Satu tombol memasang dua bomb: di bawah kaki dan satu tile di depan sesuai arah hadap. Bomb kedua memakai slot kapasitas sendiri. |
+| Diagonal Blast | Ledakan menyebar ke 8 arah (4 arah wajib ditambah 4 arah diagonal). |
+
+Kemampuan Pierce Bomb dan Diagonal Blast "terkunci" saat bomb dipasang, sama seperti jenis bomb.

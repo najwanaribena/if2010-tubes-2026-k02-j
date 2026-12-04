@@ -56,6 +56,14 @@ public abstract class Bomb extends Entity implements Tickable {
     private final int blastRange;
 
     /**
+     * BX1 - Level Pierce Bomb dan Diagonal Blast milik owner saat bomb dipasang. Sama seperti
+     * jenis bomb, kemampuan ini "terkunci" saat bomb dibuat, jadi Power-Up yang diambil
+     * setelah bomb dipasang hanya berlaku untuk bomb berikutnya.
+     */
+    private final int pierceLevel;
+    private final boolean diagonalBlast;
+
+    /**
      * Sisa waktu sebelum bomb meledak, dihitung dalam tick.
      * Nilai -1 digunakan untuk Remote Bomb yang tidak meledak otomatis.
      */
@@ -128,6 +136,8 @@ public abstract class Bomb extends Entity implements Tickable {
 
         this.owner = owner;
         this.blastRange = blastRange;
+        this.pierceLevel = owner.getPierceLevel();
+        this.diagonalBlast = owner.hasDiagonalBlast();
         this.fuseTicks = fuseTicks;
         this.explosionDurationTicks = explosionDurationTicks;
         this.detonated = false;
@@ -352,7 +362,9 @@ public abstract class Bomb extends Entity implements Tickable {
                 owner,
                 getType(),
                 blastRange,
-                explosionDurationTicks
+                explosionDurationTicks,
+                pierceLevel,
+                diagonalBlast
         );
 
         // Masukkan ledakan ke dalam game agar dapat diproses oleh GameLoop.
@@ -369,6 +381,16 @@ public abstract class Bomb extends Entity implements Tickable {
     /** @return jangkauan ledakan bomb dalam tile */
     public int getBlastRange() {
         return blastRange;
+    }
+
+    /** BX1 - Level Pierce Bomb bomb ini (0 = tidak menembus). */
+    public int getPierceLevel() {
+        return pierceLevel;
+    }
+
+    /** BX1 - Apakah ledakan bomb ini juga menyebar diagonal. */
+    public boolean hasDiagonalBlast() {
+        return diagonalBlast;
     }
 
     /** @return sisa waktu tunggu bomb dalam tick */

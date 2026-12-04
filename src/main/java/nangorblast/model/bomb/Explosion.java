@@ -5,11 +5,11 @@ import java.util.List;
 
 import nangorblast.model.block.Block;
 import nangorblast.model.enemy.Enemy;
-import nangorblast.model.entity.Direction;
 import nangorblast.model.entity.Entity;
 import nangorblast.model.entity.Position;
 import nangorblast.model.entity.Tickable;
 import nangorblast.model.game.GameContext;
+import nangorblast.model.map.GameMap;
 import nangorblast.model.player.Player;
 
 /**
@@ -72,6 +72,12 @@ public class Explosion extends Entity implements Tickable {
      */
     private final int blastRange;
 
+    /** BX1 - Level Pierce Bomb: 0 normal, 1 tembus block, 2 sampai ujung map. */
+    private final int pierceLevel;
+
+    /** BX1 - Ledakan juga menyebar ke empat arah diagonal. */
+    private final boolean diagonalBlast;
+
     /**
      * Sisa durasi ledakan dalam satuan tick.
      * Nilai ini akan berkurang setiap kali method tick() dijalankan.
@@ -112,6 +118,24 @@ public class Explosion extends Entity implements Tickable {
             int blastRange,
             int durationTicks
     ) {
+        this(center, owner, sourceType, blastRange, durationTicks, 0, false);
+    }
+
+    /**
+     * BX1 - Constructor dengan efek Power-Up tambahan.
+     *
+     * @param pierceLevel 0 normal, 1 menembus block yang hancur, 2 sampai ujung map
+     * @param diagonalBlast true jika ledakan juga menyebar diagonal
+     */
+    public Explosion(
+            Position center,
+            Player owner,
+            BombType sourceType,
+            int blastRange,
+            int durationTicks,
+            int pierceLevel,
+            boolean diagonalBlast
+    ) {
         // Mengirim posisi awal ledakan ke parent class Entity.
         super(center);
 
@@ -129,6 +153,8 @@ public class Explosion extends Entity implements Tickable {
         this.sourceType = sourceType;
         this.blastRange = blastRange;
         this.remainingTicks = durationTicks;
+        this.pierceLevel = Math.max(0, pierceLevel);
+        this.diagonalBlast = diagonalBlast;
 
         // Pada awalnya efek ledakan belum diterapkan dan kapasitas belum dikembalikan.
         this.effectsApplied = false;
@@ -207,26 +233,34 @@ public class Explosion extends Entity implements Tickable {
         // Tile pusat selalu menjadi bagian dari area ledakan.
         affectedTiles.add(center);
 
-        // Menentukan empat arah penyebaran ledakan.
-        Direction[] directions = {
-            Direction.UP,
-            Direction.DOWN,
-            Direction.LEFT,
-            Direction.RIGHT
-        };
+        // F03.2 poin 1: empat arah wajib. BX1 Diagonal Blast menambah empat arah diagonal.
+        // Setiap arah ditulis sebagai pergeseran (dx, dy) per tile.
+        List<int[]> steps = new ArrayList<>(List.of(
+                new int[] {0, -1}, new int[] {0, 1}, new int[] {-1, 0}, new int[] {1, 0}));
+        if (diagonalBlast) {
+            steps.addAll(List.of(
+                    new int[] {-1, -1}, new int[] {1, -1}, new int[] {-1, 1}, new int[] {1, 1}));
+        }
+
+        GameMap map = context.getCurrentMap();
+        // BX1 Pierce level 2: ledakan menjalar sampai ujung map.
+        int reach = pierceLevel >= 2 && map != null
+                ? Math.max(GameMap.WIDTH, GameMap.HEIGHT)
+                : blastRange;
 
         // Menghitung penyebaran ledakan untuk setiap arah.
-        for (Direction direction : directions) {
+        for (int[] step : steps) {
 
-            // Ledakan bergerak satu tile demi satu tile sampai mencapai blastRange.
-            for (int distance = 1; distance <= blastRange; distance++) {
+            // Ledakan bergerak satu tile demi satu tile sampai mencapai jangkauannya.
+            for (int distance = 1; distance <= reach; distance++) {
 
                 // Menentukan posisi tile yang sedang diperiksa.
-                Position target = center.move(direction, distance);
+                Position target = new Position(
+                        center.x() + step[0] * distance,
+                        center.y() + step[1] * distance);
 
                 // Jika posisi berada di luar map, penyebaran pada arah ini dihentikan.
-                if (context.getCurrentMap() == null
-                        || !context.getCurrentMap().isInside(target)) {
+                if (map == null || !map.isInside(target)) {
                     break;
                 }
 
@@ -245,7 +279,15 @@ public class Explosion extends Entity implements Tickable {
                     boolean stopsExplosion = blockingBlock.stopsExplosion();
 
                     // Memberikan efek ledakan kepada block.
-                    blockingBlock.onExplosion(sourceType, context);
+                    boolean destroyed = blockingBlock.onExplosion(sourceType, context);
+
+                    // BX1 Pierce Bomb: block yang hancur tidak menghentikan api, jadi
+                    // ledakan menembus dan terus menyebar. Block yang tidak hancur
+                    // (Indestructible, atau Reinforced tanpa Pumped Bomb) tetap menghentikan.
+                    if (pierceLevel > 0 && destroyed) {
+                        affectedTiles.add(target);
+                        continue;
+                    }
 
                     // Jika block menghalangi ledakan, penyebaran pada arah ini berhenti.
                     if (stopsExplosion) {
@@ -397,6 +439,16 @@ public class Explosion extends Entity implements Tickable {
     /** Mengembalikan jarak maksimal penyebaran ledakan. */
     public int getBlastRange() {
         return blastRange;
+    }
+
+    /** BX1 - Level Pierce Bomb ledakan ini. */
+    public int getPierceLevel() {
+        return pierceLevel;
+    }
+
+    /** BX1 - Apakah ledakan ini juga menyebar diagonal. */
+    public boolean hasDiagonalBlast() {
+        return diagonalBlast;
     }
 
     /** Mengembalikan sisa durasi ledakan dalam satuan tick. */

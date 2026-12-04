@@ -176,6 +176,52 @@ final class Sprites {
         "...r....",
     };
 
+    // ---- BX1 - ikon Power-Up tambahan ----
+
+    private static final String[] ICON_SHIELD = {
+        "........",
+        ".cccccc.",
+        ".cwcccc.",
+        ".cwcccc.",
+        ".cccccc.",
+        "..cccc..",
+        "...cc...",
+        "........",
+    };
+
+    private static final String[] ICON_PIERCE = {
+        "oo......",
+        "oo..R...",
+        "oo..RR..",
+        "RRRRRRR.",
+        "oo..RR..",
+        "oo..R...",
+        "oo......",
+        "........",
+    };
+
+    private static final String[] ICON_DOUBLE_BOMB = {
+        "...y...y",
+        "..o...o.",
+        ".kkk.kkk",
+        ".kwk.kwk",
+        ".kkk.kkk",
+        "........",
+        "..wwwww.",
+        "........",
+    };
+
+    private static final String[] ICON_DIAGONAL = {
+        "y..y..y.",
+        ".y.y.y..",
+        "..yRy...",
+        "yyyRyyy.",
+        "..yRy...",
+        ".y.y.y..",
+        "y..y..y.",
+        "........",
+    };
+
     private Sprites() {
     }
 
@@ -272,6 +318,10 @@ final class Sprites {
             case SPEED_UP -> powerUp(p, x, y, ICON_SPEED_UP);
             case REMOTE_DETONATOR -> powerUp(p, x, y, ICON_REMOTE);
             case HEART -> powerUp(p, x, y, ICON_HEART);
+            case SHIELD -> powerUp(p, x, y, ICON_SHIELD);
+            case PIERCE_BOMB -> powerUp(p, x, y, ICON_PIERCE);
+            case DOUBLE_BOMB -> powerUp(p, x, y, ICON_DOUBLE_BOMB);
+            case DIAGONAL_BLAST -> powerUp(p, x, y, ICON_DIAGONAL);
         }
     }
 

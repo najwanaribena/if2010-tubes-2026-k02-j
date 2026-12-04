@@ -34,7 +34,11 @@ public final class BoardSnapshot {
 
     public enum Terrain { FLOOR, EXIT, INDESTRUCTIBLE, DESTRUCTIBLE, REINFORCED }
 
-    public enum Item { NONE, BOMB_NORMAL, BOMB_PUMPED, BOMB_REMOTE, BOMB_UP, FIRE_UP, SPEED_UP, REMOTE_DETONATOR, HEART }
+    public enum Item {
+        NONE, BOMB_NORMAL, BOMB_PUMPED, BOMB_REMOTE, BOMB_UP, FIRE_UP, SPEED_UP, REMOTE_DETONATOR, HEART,
+        /** BX1 - Power-Up tambahan. */
+        SHIELD, PIERCE_BOMB, DOUBLE_BOMB, DIAGONAL_BLAST
+    }
 
     public enum Effect { NONE, EXPLOSION, WARNING }
 
@@ -42,7 +46,8 @@ public final class BoardSnapshot {
 
     public record PlayerStatus(int id, Position position, Direction facing, int lives, BombType selectedBomb,
                                boolean remoteUnlocked, int activeBombs, int bombCapacity, int blastRange,
-                               double speed, boolean invulnerable, boolean alive, PlayerCharacter character) {
+                               double speed, boolean invulnerable, boolean alive, PlayerCharacter character,
+                               boolean shielded) {
     }
 
     public record BossStatus(String name, Position position, int health, int maxHealth, boolean active) {
@@ -112,7 +117,8 @@ public final class BoardSnapshot {
             s.players.add(new PlayerStatus(player.getId(), player.getPosition(), player.getDirection(),
                     player.getLives(), player.getSelectedBombType(), player.isRemoteUnlocked(),
                     player.getActiveBombs(), player.getBombCapacity(), player.getBlastRange(),
-                    player.getSpeed(), player.isInvulnerable(), alive, player.getCharacter()));
+                    player.getSpeed(), player.isInvulnerable(), alive, player.getCharacter(),
+                    player.hasShield()));
             if (alive) {
                 s.set(s.actors, player.getPosition(), player.getId() == 2 ? Actor.PLAYER_2 : Actor.PLAYER_1);
             }
@@ -196,6 +202,10 @@ public final class BoardSnapshot {
             case SPEED_UP -> Item.SPEED_UP;
             case REMOTE_DETONATOR -> Item.REMOTE_DETONATOR;
             case HEART -> Item.HEART;
+            case SHIELD -> Item.SHIELD;
+            case PIERCE_BOMB -> Item.PIERCE_BOMB;
+            case DOUBLE_BOMB -> Item.DOUBLE_BOMB;
+            case DIAGONAL_BLAST -> Item.DIAGONAL_BLAST;
         };
     }
 
