@@ -1,6 +1,7 @@
 package nangorblast.view.gui;
 
 import java.awt.event.KeyEvent;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -25,9 +26,19 @@ final class GameScene implements RetroCanvas.Scene {
     private static final int LEFT = BOARD_X;
     private static final int RIGHT = BOARD_X + GameMap.WIDTH * Sprites.TILE;
 
+    /** Lama ikon Power-Up tampil di atas pemain setelah diambil, dalam milidetik. */
+    private static final long PICKUP_MILLIS = 900;
+    /** Jarak ikon naik selama tampil, dalam pixel. */
+    private static final int PICKUP_RISE = 6;
+
     private final SoundPlayer audio;
     private BoardSnapshot snapshot;
     private RetroCanvas.Scene overlay;
+    /** Ikon Power-Up yang baru diambil; hanya disentuh dari Event Dispatch Thread. */
+    private final List<Pickup> pickups = new ArrayList<>();
+
+    private record Pickup(int playerId, Item item, long startMillis) {
+    }
 
     GameScene(SoundPlayer audio) {
         this.audio = audio;
@@ -39,6 +50,12 @@ final class GameScene implements RetroCanvas.Scene {
 
     void hideOverlay() {
         overlay = null;
+    }
+
+    /** F06 &amp; BX1 - Ikon Power-Up muncul di atas pemain yang mengambilnya. Satu ikon per pemain. */
+    void showPickup(int playerId, Item item, long now) {
+        pickups.removeIf(pickup -> pickup.playerId() == playerId);
+        pickups.add(new Pickup(playerId, item, now));
     }
 
     /** F09.5 - P atau Esc juga melanjutkan permainan. */
@@ -82,6 +99,7 @@ final class GameScene implements RetroCanvas.Scene {
         }
         drawStatus(p, s);
         drawBoard(p, s, time);
+        drawPickups(p, s, time);
         if (overlay != null) {
             overlay.draw(p, time);
         }
@@ -162,6 +180,23 @@ final class GameScene implements RetroCanvas.Scene {
                 Sprites.healthBar(p, BOARD_X + boss.position().x() * Sprites.TILE,
                         BOARD_Y + boss.position().y() * Sprites.TILE, boss.health(), boss.maxHealth());
             }
+        }
+    }
+
+    /** Ikon mengikuti pemain, naik perlahan, lalu hilang setelah {@link #PICKUP_MILLIS}. */
+    private void drawPickups(Pixels p, BoardSnapshot s, long time) {
+        pickups.removeIf(pickup -> time - pickup.startMillis() >= PICKUP_MILLIS);
+        for (Pickup pickup : pickups) {
+            s.players().stream()
+                    .filter(player -> player.id() == pickup.playerId() && player.position() != null)
+                    .findFirst()
+                    .ifPresent(player -> {
+                        long age = Math.max(0, time - pickup.startMillis());
+                        int rise = (int) (age * PICKUP_RISE / PICKUP_MILLIS);
+                        int x = BOARD_X + player.position().x() * Sprites.TILE;
+                        int y = BOARD_Y + player.position().y() * Sprites.TILE - Sprites.TILE + 2 - rise;
+                        Sprites.item(p, pickup.item(), x, y, time);
+                    });
         }
     }
 

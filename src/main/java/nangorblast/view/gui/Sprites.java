@@ -405,7 +405,81 @@ final class Sprites {
                 p.frame(x, y, TILE, TILE, Palette.RED);
                 p.text("!", x + 6, y + 4, Palette.WHITE);
             }
+            case BOSS_FIRE -> {
+                // dua frame api yang saling dicerminkan supaya terlihat berkobar
+                p.sprite(time / 90 % 2 == 0 ? FIRE : FIRE_MIRRORED, x, y);
+            }
+            case BOSS_BITE -> {
+                // tiga goresan cakar; bergeser 1 pixel tiap frame supaya terlihat menyabet
+                int jitter = (int) (time / 100 % 2);
+                for (int k = 0; k < 3; k++) {
+                    for (int t = 0; t < 12; t++) {
+                        int px = x + 6 + 3 * k - t * 5 / 11 + jitter;
+                        int py = y + 2 + t;
+                        p.pixel(px, py, Palette.WHITE);
+                        p.pixel(px + 1, py, Palette.RED);
+                    }
+                }
+            }
+            case BOSS_WIND -> {
+                p.dither(x, y, TILE, TILE, Palette.CYAN);
+                int shift = (int) (time / 60 % TILE);
+                for (int row = 0; row < 3; row++) {
+                    int ly = y + 3 + row * 5;
+                    int start = (shift + row * 5) % TILE;
+                    for (int i = 0; i < 9; i++) {
+                        p.pixel(x + (start + i) % TILE, ly, Palette.WHITE);
+                    }
+                    p.pixel(x + (start + 9) % TILE, ly - 1, Palette.WHITE);
+                }
+            }
+            case BOSS_SWOOP -> {
+                // kepulan debu yang bergantian posisi di jalur terjangan Draco
+                boolean flip = time / 110 % 2 == 0;
+                p.sprite(DUST, x + (flip ? 0 : 7), y + (flip ? 7 : 1));
+                p.sprite(DUST, x + (flip ? 7 : 1), y + (flip ? 1 : 8));
+            }
         }
+    }
+
+    /** Api serangan Fire Breath Draco; berbeda dari ledakan bomb yang berbentuk kotak bertingkat. */
+    private static final String[] FIRE = {
+        "...R.......R....",
+        "...R...R...RR...",
+        "..RR...RR..RR..R",
+        "..RRR..RR.RRR..R",
+        ".RRyR.RRR.RyRR.R",
+        ".RyyRRRyRRRyyRRR",
+        "RRyyRRyyRRyyyRRR",
+        "RyyyyRyyyRyyyyRR",
+        "RyywyyyyyyywyyyR",
+        "ryyyyywyyyyyyyyr",
+        "rRyyyyyyyywyyyRr",
+        "rRRyyyyyyyyyyRRr",
+        "rrRRyyyyyyyyRRrr",
+        "rrrRRRyyyyRRRrrr",
+        "rrrrRRRRRRRRrrrr",
+        "rrrrrrrrrrrrrrrr",
+    };
+    private static final String[] FIRE_MIRRORED = mirrored(FIRE);
+
+    /** Kepulan debu serangan Swoop. */
+    private static final String[] DUST = {
+        "..llll..",
+        ".lwwwll.",
+        "lwwllllt",
+        "lwllllTt",
+        "llllltTt",
+        ".lltTTt.",
+        "..tttt..",
+    };
+
+    private static String[] mirrored(String[] rows) {
+        String[] out = new String[rows.length];
+        for (int i = 0; i < rows.length; i++) {
+            out[i] = new StringBuilder(rows[i]).reverse().toString();
+        }
+        return out;
     }
 
     // ---- aktor ----

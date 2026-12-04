@@ -10,6 +10,10 @@ import nangorblast.model.bomb.Bomb;
 import nangorblast.model.bomb.BombType;
 import nangorblast.model.bomb.Explosion;
 import nangorblast.model.enemy.BossEnemy;
+import nangorblast.model.enemy.attack.AttackPattern;
+import nangorblast.model.enemy.attack.draco.Bite;
+import nangorblast.model.enemy.attack.draco.Swoop;
+import nangorblast.model.enemy.attack.draco.WingGust;
 import nangorblast.model.enemy.Enemy;
 import nangorblast.model.entity.Direction;
 import nangorblast.model.entity.Entity;
@@ -20,6 +24,7 @@ import nangorblast.model.map.GameMap;
 import nangorblast.model.player.Player;
 import nangorblast.model.player.PlayerCharacter;
 import nangorblast.model.powerup.PowerUp;
+import nangorblast.model.powerup.PowerUpType;
 
 /**
  * F09.3 Print Map - salinan immutable dari kondisi permainan untuk satu frame.
@@ -40,7 +45,11 @@ public final class BoardSnapshot {
         SHIELD, PIERCE_BOMB, DOUBLE_BOMB, DIAGONAL_BLAST
     }
 
-    public enum Effect { NONE, EXPLOSION, WARNING }
+    public enum Effect {
+        NONE, EXPLOSION, WARNING,
+        /** F05.3.2 - Area serangan Draco yang sedang aktif, satu efek per jenis serangan. */
+        BOSS_FIRE, BOSS_BITE, BOSS_WIND, BOSS_SWOOP
+    }
 
     public enum Actor { NONE, PLAYER_1, PLAYER_2, ENEMY, BOSS }
 
@@ -102,6 +111,8 @@ public final class BoardSnapshot {
                         boss.getHealth(), boss.getMaxHealth(), boss.isActive()));
                 if (boss.isActive()) {
                     boss.getWarningTiles().forEach(tile -> s.set(s.effects, tile, Effect.WARNING));
+                    Effect attack = attackEffectOf(boss.getCurrentAttack());
+                    boss.getActiveAttackTiles().forEach(tile -> s.set(s.effects, tile, attack));
                 }
             } else if (enemy.isActive()) {
                 s.normalEnemiesLeft++;
@@ -135,6 +146,20 @@ public final class BoardSnapshot {
 
     public Item itemAt(int x, int y) {
         return items[y][x];
+    }
+
+    /** Efek visual untuk serangan Draco yang sedang aktif; pola lain memakai efek api. */
+    private static Effect attackEffectOf(AttackPattern attack) {
+        if (attack instanceof Bite) {
+            return Effect.BOSS_BITE;
+        }
+        if (attack instanceof WingGust) {
+            return Effect.BOSS_WIND;
+        }
+        if (attack instanceof Swoop) {
+            return Effect.BOSS_SWOOP;
+        }
+        return Effect.BOSS_FIRE;
     }
 
     public Effect effectAt(int x, int y) {
@@ -196,7 +221,12 @@ public final class BoardSnapshot {
     }
 
     private static Item itemOf(PowerUp powerUp) {
-        return switch (powerUp.getType()) {
+        return itemOf(powerUp.getType());
+    }
+
+    /** Gambar yang dipakai untuk jenis Power-Up {@code type}, di map maupun saat diambil. */
+    public static Item itemOf(PowerUpType type) {
+        return switch (type) {
             case BOMB_UP -> Item.BOMB_UP;
             case FIRE_UP -> Item.FIRE_UP;
             case SPEED_UP -> Item.SPEED_UP;

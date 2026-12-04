@@ -66,6 +66,12 @@ public final class SwingView implements GameView {
         GameSounds.subscribe(context, audio);
         context.getEventBus().subscribe(GameEvent.AchievementUnlocked.class,
                 e -> SwingUtilities.invokeLater(() -> window.notifyAchievement(e.achievement())));
+        // F06 & BX1 - ikon Power-Up yang baru diambil muncul sebentar di atas pemain
+        context.getEventBus().subscribe(GameEvent.PowerUpCollected.class, e -> {
+            int playerId = e.player().getId();
+            BoardSnapshot.Item item = BoardSnapshot.itemOf(e.type());
+            SwingUtilities.invokeLater(() -> window.notifyPowerUp(playerId, item));
+        });
     }
 
     @Override
