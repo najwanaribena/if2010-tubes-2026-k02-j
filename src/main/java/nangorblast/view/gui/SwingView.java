@@ -16,6 +16,7 @@ import nangorblast.model.achievement.AchievementStore;
 import nangorblast.model.event.GameEvent;
 import nangorblast.model.game.GameContext;
 import nangorblast.model.game.GameState;
+import nangorblast.model.leaderboard.LeaderboardEntry;
 import nangorblast.model.map.GameMap;
 import nangorblast.model.player.PlayerCharacter;
 import nangorblast.view.BoardSnapshot;
@@ -95,6 +96,21 @@ public final class SwingView implements GameView {
     @Override
     public void showMapMaker(MapMakerActions actions) {
         await(done -> window.showMapMaker(actions, () -> done.accept(Boolean.TRUE)));
+    }
+
+    @Override
+    public String showPlayerNameInput(String initialName) {
+        return await(done -> window.showPlayerNameInput(initialName, done));
+    }
+
+    @Override
+    public boolean showLeaderboard(List<LeaderboardEntry> entries) {
+        return await(done -> window.showLeaderboard(entries, done));
+    }
+
+    @Override
+    public void showPostMatchLeaderboard(List<LeaderboardEntry> entries, LeaderboardEntry currentRun, int rank) {
+        await(done -> window.showPostMatchLeaderboard(entries, currentRun, rank, () -> done.accept(Boolean.TRUE)));
     }
 
     @Override

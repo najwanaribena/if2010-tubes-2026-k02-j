@@ -79,7 +79,7 @@ make run
 | BX1 | Extra Power-Up | Not started |
 | BX2 | Difficulty Level | Not started |
 | BX3 | Character Select | Done |
-| BX4 | Leaderboard | Not started |
+| BX4 | Leaderboard | Done |
 | BX5 | Easter Egg | Done |
 | BX6 | Achievement | Done |
 | BX7 | Sound Effect | Done |
