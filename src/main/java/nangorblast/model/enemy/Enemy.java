@@ -50,6 +50,8 @@ public abstract class Enemy extends Entity implements Tickable {
     private final int scoreValue;
     private int health;
     private double speed;
+    /** BX2 - Pengali kecepatan dari tingkat kesulitan (1 = NORMAL). */
+    private double speedMultiplier = 1.0;
     private int ticksPerSecond = DEFAULT_TICKS_PER_SECOND;
 
     /** Explosion yang sudah memberi damage, supaya satu ledakan hanya dihitung sekali. */
@@ -266,8 +268,20 @@ public abstract class Enemy extends Entity implements Tickable {
         return maxHealth;
     }
 
+    /** Kecepatan efektif: kecepatan dasar dikali pengali tingkat kesulitan (BX2). */
     public double getSpeed() {
-        return speed;
+        return speed * speedMultiplier;
+    }
+
+    /**
+     * BX2 - Mengatur pengali kecepatan sesuai tingkat kesulitan. Nilai disimpan terpisah dari
+     * kecepatan dasar, jadi memanggilnya berulang kali (misalnya saat restart) tidak menumpuk.
+     */
+    public void setSpeedMultiplier(double speedMultiplier) {
+        if (speedMultiplier <= 0) {
+            throw new IllegalArgumentException("Pengali kecepatan harus positif: " + speedMultiplier);
+        }
+        this.speedMultiplier = speedMultiplier;
     }
 
     protected void setSpeed(double speed) {

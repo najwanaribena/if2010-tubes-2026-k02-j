@@ -77,7 +77,7 @@ make run
 | B04 | Local Multiplayer | Done |
 | B05 | Design Pattern | Done |
 | BX1 | Extra Power-Up | Done |
-| BX2 | Difficulty Level | Not started |
+| BX2 | Difficulty Level | Done |
 | BX3 | Character Select | Done |
 | BX4 | Leaderboard | Done |
 | BX5 | Easter Egg | Done |
@@ -86,7 +86,7 @@ make run
 
 ### BX1 - Extra Power-Up
 
-Empat Power-Up tambahan ikut masuk ke drop acak 30% dari Destructible Block, bersama lima Power-Up wajib.
+Empat Power-Up tambahan ikut masuk ke drop acak dari Destructible Block (30% pada NORMAL, lihat BX2), bersama lima Power-Up wajib.
 Penjelasannya juga ada di halaman kedua How to Play (pilih **POWER-UP BONUS**).
 
 | Power-Up | Efek |
@@ -97,3 +97,18 @@ Penjelasannya juga ada di halaman kedua How to Play (pilih **POWER-UP BONUS**).
 | Diagonal Blast | Ledakan menyebar ke 8 arah (4 arah wajib ditambah 4 arah diagonal). |
 
 Kemampuan Pierce Bomb dan Diagonal Blast "terkunci" saat bomb dipasang, sama seperti jenis bomb.
+
+### BX2 - Difficulty Level
+
+Setelah memilih mode di **START GAME**, pemain memilih tingkat kesulitan. NORMAL memakai nilai
+persis dari spesifikasi wajib, jadi fitur wajib tetap berjalan sesuai aturan aslinya. Tingkat
+kesulitan dipertahankan saat restart.
+
+| Aspek | EASY | NORMAL | HARD |
+|---|---|---|---|
+| Kecepatan enemy | x0,75 | x1 | x1,5 |
+| Jarak deteksi Chase Enemy | 2 tile | 3 tile | 5 tile |
+| Cooldown serangan Draco | 7 detik | 5 detik | 3 detik |
+| Timer awal (dari `timer.seconds`) | x1,5 | x1 | x0,75 |
+| Peluang drop Power-Up | 45% | 30% | 20% |
+| Pengali skor (enemy dan bonus menang) | x0,5 | x1 | x2 |

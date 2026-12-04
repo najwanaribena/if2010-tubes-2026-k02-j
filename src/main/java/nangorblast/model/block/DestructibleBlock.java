@@ -71,6 +71,11 @@ public class DestructibleBlock extends Block {
      * @return {@link Optional} berisi Power-Up jika drop terjadi, atau empty jika tidak
      */
     public Optional<PowerUp> destroy(Random random) {
+        return destroy(random, PowerUp.DROP_CHANCE);
+    }
+
+    /** BX2 - Menghancurkan blok dengan peluang drop sesuai tingkat kesulitan. */
+    public Optional<PowerUp> destroy(Random random, double dropChance) {
         if (!isActive()) {
             return Optional.empty();
         }
@@ -82,7 +87,7 @@ public class DestructibleBlock extends Block {
         if (guaranteedDrop != null) {
             return Optional.of(PowerUp.create(guaranteedDrop, getPosition()));
         }
-        return PowerUp.trySpawnFromBlock(getPosition(), random);
+        return PowerUp.trySpawnFromBlock(getPosition(), random, dropChance);
     }
 
     @Override
@@ -98,7 +103,8 @@ public class DestructibleBlock extends Block {
             return false;
         }
         if (canBeDestroyedBy(bombType)) {
-            Optional<PowerUp> dropped = destroy(random);
+            double chance = context == null ? PowerUp.DROP_CHANCE : context.getDifficulty().getDropChance();
+            Optional<PowerUp> dropped = destroy(random, chance);
             if (dropped.isPresent() && context != null) {
                 context.getPowerUps().add(dropped.get());
             }

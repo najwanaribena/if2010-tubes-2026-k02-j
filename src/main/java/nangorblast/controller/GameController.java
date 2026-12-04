@@ -8,6 +8,7 @@ import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import nangorblast.model.game.Difficulty;
 import nangorblast.model.achievement.AchievementStore;
 import nangorblast.model.achievement.AchievementTracker;
 import nangorblast.model.player.PlayerCharacter;
@@ -161,7 +162,8 @@ public class GameController {
     }
 
     /**
-     * F09.1.2, B04, BX3 &amp; B03 - Start Game: pilih mode (1 atau 2 pemain), pilih karakter,
+     * F09.1.2, B04, BX2, BX3 &amp; B03 - Start Game: pilih mode (1 atau 2 pemain), pilih tingkat
+     * kesulitan, pilih karakter,
      * pilih sumber map (default, custom, random), inisialisasi (F00), lalu mainkan.
      * Escape di layar mana pun kembali ke menu utama.
      */
@@ -169,6 +171,11 @@ public class GameController {
         // B04 - pilih mode dulu karena jumlah pemain menentukan isi permainan
         PlayerMode mode = view.showModeSelect();
         if (mode == null) {
+            return;
+        }
+        // BX2 - pilih tingkat kesulitan (EASY, NORMAL, HARD)
+        Difficulty difficulty = view.showDifficultySelect();
+        if (difficulty == null) {
             return;
         }
         // BX3 - pilih karakter Player 1, lalu Player 2 jika mode co-op (B04)
@@ -191,6 +198,7 @@ public class GameController {
         }
         initializer.setCharacter(character);
         initializer.setPlayerCount(mode.playerCount());
+        initializer.setDifficulty(difficulty);
         initializer.setSecondCharacter(secondCharacter);
         try {
             GameMap map = resolveMap(choice);
