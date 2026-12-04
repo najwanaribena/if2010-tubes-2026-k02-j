@@ -9,17 +9,77 @@ import nangorblast.view.audio.SoundPlayer;
 /**
  * BX2 - Layar Pilih Kesulitan, muncul setelah Pilih Mode: EASY, NORMAL, atau HARD.
  *
- * <p>Jumlah musuh kecil di atas menu menandakan tingkat bahayanya (1 sampai 3), dan tiga baris
- * di bawahnya merangkum apa yang berubah. Kontrol sama dengan layar Pilih Mode: ATAS/BAWAH
- * memilih, ENTER/SPACE lanjut, ESC kembali ke menu utama.
+ * <p>Wajah di atas menu mengikuti pilihan: senang (EASY), datar (NORMAL), atau marah (HARD).
+ * Kontrol sama dengan layar Pilih Mode: ATAS/BAWAH memilih, ENTER/SPACE lanjut, ESC kembali ke
+ * menu utama.
  */
 final class DifficultySelectScene implements RetroCanvas.Scene {
 
     private static final List<Difficulty> LEVELS = List.of(Difficulty.values());
-    private static final int DANGER_Y = 40;
-    private static final int LABEL_Y = 64;
-    private static final int SUMMARY_Y = 80;
-    private static final int MENU_Y = 132;
+
+    /** Wajah senang untuk EASY; 'X' diganti warna tingkat kesulitan. */
+    private static final String[] FACE_EASY = {
+        ".....kkkkkk.....",
+        "...kkXXXXXXkk...",
+        "..kXwwXXXXXXXk..",
+        ".kXwXXXXXXXXXXk.",
+        ".kXXXXXXXXXXXXk.",
+        "kXXXXkXXXXkXXXXk",
+        "kXXXXkXXXXkXXXXk",
+        "kXXXXXXXXXXXXXXk",
+        "kXXXXXXXXXXXXXXk",
+        "kXXXkXXXXXXkXXXk",
+        "kXXXXkXXXXkXXXXk",
+        ".kXXXXkkkkXXXXk.",
+        ".kXXXXXXXXXXXXk.",
+        "..kXXXXXXXXXXk..",
+        "...kkXXXXXXkk...",
+        ".....kkkkkk.....",
+    };
+    /** Wajah datar untuk NORMAL. */
+    private static final String[] FACE_NORMAL = {
+        ".....kkkkkk.....",
+        "...kkXXXXXXkk...",
+        "..kXwwXXXXXXXk..",
+        ".kXwXXXXXXXXXXk.",
+        ".kXXXXXXXXXXXXk.",
+        "kXXXXkXXXXkXXXXk",
+        "kXXXXkXXXXkXXXXk",
+        "kXXXXXXXXXXXXXXk",
+        "kXXXXXXXXXXXXXXk",
+        "kXXXXXXXXXXXXXXk",
+        "kXXXXkkkkkkXXXXk",
+        ".kXXXXXXXXXXXXk.",
+        ".kXXXXXXXXXXXXk.",
+        "..kXXXXXXXXXXk..",
+        "...kkXXXXXXkk...",
+        ".....kkkkkk.....",
+    };
+    /** Wajah marah untuk HARD. */
+    private static final String[] FACE_HARD = {
+        ".....kkkkkk.....",
+        "...kkXXXXXXkk...",
+        "..kXwXXXXXXXXk..",
+        ".kXwXXXXXXXXXXk.",
+        ".kXXkkXXXXkkXXk.",
+        "kXXXXXkXXkXXXXXk",
+        "kXXXXkXXXXkXXXXk",
+        "kXXXXkXXXXkXXXXk",
+        "kXXXXXXXXXXXXXXk",
+        "kXXXXXXXXXXXXXXk",
+        "kXXXXXkkkkXXXXXk",
+        ".kXXXkXXXXkXXXk.",
+        ".kXXXXXXXXXXXXk.",
+        "..kXXXXXXXXXXk..",
+        "...kkXXXXXXkk...",
+        ".....kkkkkk.....",
+    };
+
+    private static final int ICON_SCALE = 3;
+    private static final int ICON_SIZE = 16 * ICON_SCALE;
+    private static final int ICON_Y = 38;
+    private static final int LABEL_Y = 94;
+    private static final int MENU_Y = 114;
 
     private Consumer<Difficulty> onDone = difficulty -> { };
     private String message;
@@ -55,20 +115,8 @@ final class DifficultySelectScene implements RetroCanvas.Scene {
         p.textCentered("PILIH KESULITAN", 12, Palette.YELLOW, 2);
 
         Difficulty selected = LEVELS.get(menu.selected());
-        int danger = selected.ordinal() + 1;
-        int gap = 4;
-        int width = danger * Sprites.TILE + (danger - 1) * gap;
-        int x = (p.width() - width) / 2;
-        for (int i = 0; i < danger; i++) {
-            Sprites.enemy(p, x + i * (Sprites.TILE + gap), DANGER_Y);
-        }
-
+        drawScaled(p, faceOf(selected), (p.width() - ICON_SIZE) / 2, ICON_Y, colorOf(selected));
         p.textCentered(selected.getLabel(), LABEL_Y, colorOf(selected), 1);
-        int y = SUMMARY_Y;
-        for (String line : selected.getSummary()) {
-            p.textCentered(line, y, Palette.LIGHT_GRAY, 1);
-            y += BitmapFont.LINE_HEIGHT;
-        }
 
         menu.draw(p, MENU_Y);
 
@@ -77,5 +125,25 @@ final class DifficultySelectScene implements RetroCanvas.Scene {
         }
         p.textCentered("ATAS/BAWAH PILIH   ENTER LANJUT", 214, Palette.GRAY, 1);
         p.textCentered("ESC KEMBALI", 225, Palette.GRAY, 1);
+    }
+
+    private static void drawScaled(Pixels p, String[] rows, int x, int y, int body) {
+        for (int row = 0; row < rows.length; row++) {
+            for (int col = 0; col < rows[row].length(); col++) {
+                char code = rows[row].charAt(col);
+                int color = code == 'X' ? body : Palette.of(code);
+                if (color != Palette.NONE) {
+                    p.fill(x + col * ICON_SCALE, y + row * ICON_SCALE, ICON_SCALE, ICON_SCALE, color);
+                }
+            }
+        }
+    }
+
+    private static String[] faceOf(Difficulty difficulty) {
+        return switch (difficulty) {
+            case EASY -> FACE_EASY;
+            case NORMAL -> FACE_NORMAL;
+            case HARD -> FACE_HARD;
+        };
     }
 }

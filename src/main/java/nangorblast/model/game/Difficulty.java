@@ -1,7 +1,5 @@
 package nangorblast.model.game;
 
-import java.util.List;
-
 /**
  * BX2 - Tingkat kesulitan permainan.
  *
@@ -21,12 +19,9 @@ import java.util.List;
  */
 public enum Difficulty {
 
-    EASY("EASY", 0.75, 2, 7.0, 1.5, 0.45, 0.5,
-            List.of("MUSUH LEBIH LAMBAT", "TIMER LEBIH PANJANG, DROP 45 PERSEN", "SKOR X0.5")),
-    NORMAL("NORMAL", 1.0, 3, 5.0, 1.0, 0.30, 1.0,
-            List.of("SESUAI ATURAN STANDAR", "TIMER NORMAL, DROP 30 PERSEN", "SKOR X1")),
-    HARD("HARD", 1.5, 5, 3.0, 0.75, 0.20, 2.0,
-            List.of("MUSUH CEPAT, DRACO LEBIH AGRESIF", "TIMER LEBIH PENDEK, DROP 20 PERSEN", "SKOR X2"));
+    EASY("EASY", 0.75, 2, 7.0, 1.5, 0.45, 0.5),
+    NORMAL("NORMAL", 1.0, 3, 5.0, 1.0, 0.30, 1.0),
+    HARD("HARD", 1.5, 5, 3.0, 0.75, 0.20, 2.0);
 
     private final String label;
     private final double enemySpeedMultiplier;
@@ -35,10 +30,9 @@ public enum Difficulty {
     private final double timerMultiplier;
     private final double dropChance;
     private final double scoreMultiplier;
-    private final List<String> summary;
 
     Difficulty(String label, double enemySpeedMultiplier, int chaseRange, double bossCooldownSeconds,
-            double timerMultiplier, double dropChance, double scoreMultiplier, List<String> summary) {
+            double timerMultiplier, double dropChance, double scoreMultiplier) {
         this.label = label;
         this.enemySpeedMultiplier = enemySpeedMultiplier;
         this.chaseRange = chaseRange;
@@ -46,7 +40,6 @@ public enum Difficulty {
         this.timerMultiplier = timerMultiplier;
         this.dropChance = dropChance;
         this.scoreMultiplier = scoreMultiplier;
-        this.summary = summary;
     }
 
     /** Tingkat kesulitan bawaan, sama dengan aturan spesifikasi. */
@@ -80,11 +73,6 @@ public enum Difficulty {
 
     public double getScoreMultiplier() {
         return scoreMultiplier;
-    }
-
-    /** Tiga baris ringkasan untuk layar Pilih Kesulitan. */
-    public List<String> getSummary() {
-        return summary;
     }
 
     /** Timer awal setelah disesuaikan, minimal 1 detik. */
